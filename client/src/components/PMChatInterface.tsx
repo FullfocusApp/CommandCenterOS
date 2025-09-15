@@ -1,13 +1,18 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Send, MoreVertical, Bot, User } from "lucide-react";
+import { Send, MoreVertical, Bot, User, ChevronUp, ChevronDown, Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
 
-export function PMChatInterface() {
+interface PMChatInterfaceProps {
+  expanded?: boolean;
+  onToggleExpanded?: (expanded: boolean) => void;
+}
+
+export function PMChatInterface({ expanded = false, onToggleExpanded }: PMChatInterfaceProps) {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -72,29 +77,44 @@ export function PMChatInterface() {
   }, [messages, isTyping]);
 
   return (
-    <section className="col-span-4 bg-card rounded-xl border border-border shadow-sm flex flex-col">
-      <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center">
-              <Bot className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold">PM Agent</h3>
-              <div className="flex items-center space-x-1">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span className="text-xs text-muted-foreground">Online</span>
+    <div className="h-full bg-background border-t border-border flex flex-col">
+      {/* Header - Only show when expanded */}
+      {expanded && (
+        <div className="p-3 border-b border-border bg-card">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-6 h-6 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center">
+                <Bot className="h-3 w-3 text-primary-foreground" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">PM Agent</h3>
+                <div className="flex items-center space-x-1">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <span className="text-xs text-muted-foreground">Online</span>
+                </div>
               </div>
             </div>
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => onToggleExpanded?.(false)}
+                className="text-muted-foreground hover:text-foreground"
+                data-testid="minimize-chat"
+              >
+                <Minimize2 className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" data-testid="chat-options">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          <Button variant="ghost" size="sm" data-testid="chat-options">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
         </div>
-      </div>
+      )}
 
-      {/* Chat Messages */}
-      <div className="flex-1 p-4 space-y-4 overflow-y-auto" data-testid="chat-messages">
+      {/* Chat Messages - Only show when expanded */}
+      {expanded && (
+        <div className="flex-1 p-4 space-y-4 overflow-y-auto" data-testid="chat-messages">
         {messages.map((message) => (
           <div
             key={message.id}
@@ -151,46 +171,75 @@ export function PMChatInterface() {
           </div>
         )}
         
-        <div ref={chatEndRef} />
-      </div>
+          <div ref={chatEndRef} />
+        </div>
+      )}
 
-      {/* Chat Input */}
-      <div className="p-4 border-t border-border">
-        <div className="flex items-end space-x-3">
-          <div className="flex-1">
-            <Textarea
-              rows={2}
-              placeholder="Type your message to the PM agent..."
-              className="resize-none"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
-              data-testid="chat-input"
-            />
+      {/* Chat Input - Always visible */}
+      <div className="bg-card border-t border-border">
+        {/* Expand/Collapse Button */}
+        {!expanded && (
+          <div className="flex items-center justify-center py-2 border-b border-border">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => onToggleExpanded?.(true)}
+              className="text-muted-foreground hover:text-foreground"
+              data-testid="expand-chat"
+            >
+              <ChevronUp className="h-4 w-4 mr-2" />
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 bg-gradient-to-br from-primary to-primary/80 rounded-sm flex items-center justify-center">
+                  <Bot className="h-2 w-2 text-primary-foreground" />
+                </div>
+                <span className="text-sm font-medium">PM Agent</span>
+              </div>
+            </Button>
           </div>
-          <Button
-            onClick={handleSendMessage}
-            disabled={sendMessageMutation.isPending || !input.trim()}
-            data-testid="send-message"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="flex items-center justify-between mt-2">
-          <div className="flex items-center space-x-2 text-xs text-muted-foreground">
-            <div className="flex items-center space-x-1">
-              <span>PM agent will coordinate with</span>
-              <Badge variant="secondary" className="h-4 w-4 p-0 bg-blue-500 text-white">G</Badge>
-              <Badge variant="secondary" className="h-4 w-4 p-0 bg-green-500 text-white">C</Badge>
-              <Badge variant="secondary" className="h-4 w-4 p-0 bg-purple-500 text-white">Cl</Badge>
+        )}
+        
+        <div className="p-4">
+          <div className="flex items-end space-x-3">
+            <div className="flex-1">
+              <Textarea
+                rows={expanded ? 2 : 1}
+                placeholder={expanded ? "Type your message to the PM agent..." : "Ask PM agent anything..."}
+                className="resize-none min-h-[40px]"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyPress={handleKeyPress}
+                onFocus={() => !expanded && onToggleExpanded?.(true)}
+                data-testid="chat-input"
+              />
             </div>
+            <Button
+              onClick={handleSendMessage}
+              disabled={sendMessageMutation.isPending || !input.trim()}
+              data-testid="send-message"
+              size={expanded ? "default" : "sm"}
+            >
+              <Send className="h-4 w-4" />
+            </Button>
           </div>
-          <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-            <span>Auto-merge threshold:</span>
-            <span className="font-medium">85%</span>
-          </div>
+          
+          {expanded && (
+            <div className="flex items-center justify-between mt-3">
+              <div className="flex items-center space-x-2 text-xs text-muted-foreground">
+                <div className="flex items-center space-x-1">
+                  <span>PM agent will coordinate with</span>
+                  <Badge variant="secondary" className="h-4 w-4 p-0 bg-blue-500 text-white text-xs">G</Badge>
+                  <Badge variant="secondary" className="h-4 w-4 p-0 bg-green-500 text-white text-xs">C</Badge>
+                  <Badge variant="secondary" className="h-4 w-4 p-0 bg-purple-500 text-white text-xs">Cl</Badge>
+                </div>
+              </div>
+              <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                <span>Auto-merge threshold:</span>
+                <span className="font-medium">85%</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
