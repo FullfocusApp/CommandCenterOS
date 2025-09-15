@@ -32,6 +32,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/tasks/:id/priority", async (req, res) => {
+    try {
+      const { priority } = req.body;
+      if (!taskPriorities.includes(priority as any)) {
+        return res.status(400).json({ message: "Invalid priority. Must be one of: urgent, high, medium, low" });
+      }
+      
+      const task = await storage.updateTaskPriority(req.params.id, priority);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      // Create event for priority update
+      await storage.createEvent({
+        id: randomUUID(),
+        type: "task_updated",
+        taskId: task.id,
+        title: `Task Priority Updated: ${task.title}`,
+        description: `Task ${task.id} priority changed to ${priority}.`,
+        read: false,
+        userId: "user@dockdirect.com",
+      });
+      
+      res.json(task);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update task priority" });
+    }
+  });
+
   app.get("/api/tasks/:id", async (req, res) => {
     try {
       const task = await storage.getTask(req.params.id);
@@ -140,7 +169,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Chat routes
   app.get("/api/chat/messages", async (req, res) => {
     try {
-      const messages = await storage.getChatMessages();
+      const { taskId, global } = req.query;
+      let messages = await storage.getChatMessages();
+      
+      // Filter messages based on query parameters
+      if (taskId && typeof taskId === 'string') {
+        messages = messages.filter(msg => msg.taskId === taskId);
+      } else if (global === 'true') {
+        messages = messages.filter(msg => !msg.taskId);
+      }
+      
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch messages" });

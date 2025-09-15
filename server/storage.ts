@@ -23,6 +23,7 @@ export interface IStorage {
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined>;
   updateTaskStatus(id: string, status: TaskStatus): Promise<Task | undefined>;
+  updateTaskPriority(id: string, priority: TaskPriority): Promise<Task | undefined>;
   getTasksByPriority(priority: TaskPriority): Promise<Task[]>;
   addTaskWatcher(taskId: string, watcher: string): Promise<Task | undefined>;
   removeTaskWatcher(taskId: string, watcher: string): Promise<Task | undefined>;
@@ -393,6 +394,10 @@ export class MemStorage implements IStorage {
 
   async updateTaskStatus(id: string, status: TaskStatus): Promise<Task | undefined> {
     return this.updateTask(id, { status });
+  }
+
+  async updateTaskPriority(id: string, priority: TaskPriority): Promise<Task | undefined> {
+    return this.updateTask(id, { priority });
   }
 
   async getChatMessages(): Promise<ChatMessage[]> {

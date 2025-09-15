@@ -249,7 +249,12 @@ export default function Dashboard() {
       {/* Bottom Chat Interface - ChatGPT Style */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border transition-all duration-300 ease-in-out" 
            style={{ height: chatExpanded ? '400px' : '120px' }}>
-        <PMChatInterface expanded={chatExpanded} onToggleExpanded={setChatExpanded} />
+        <PMChatInterface 
+          expanded={chatExpanded} 
+          onToggleExpanded={setChatExpanded}
+          selectedTask={selectedTask}
+          onTaskSelect={handleTaskSelect}
+        />
       </div>
     </div>
   );
