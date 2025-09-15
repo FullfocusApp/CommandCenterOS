@@ -119,21 +119,50 @@ export function TaskCard({ task, onClick, isDragging = false, isMobile = false }
       ref={setNodeRef}
       style={style}
       {...attributes}
-      {...listeners}
       className={`
-        task-card group relative cursor-grab active:cursor-grabbing overflow-hidden
+        task-card group relative cursor-pointer overflow-hidden border rounded-xl p-4 transition-all duration-200 
+        bg-card hover:bg-card/90 hover:shadow-md hover:border-border/60
         ${isSortableDragging ? 'dragging opacity-75' : ''}
         ${isDragging ? 'dragging' : ''}
-        ${isOverdue ? 'border-red-300 dark:border-red-700 priority-urgent' : ''}
+        ${isOverdue ? 'border-red-300 dark:border-red-700 priority-urgent' : 'border-border'}
         ${task.priority === 'urgent' ? 'priority-urgent' : ''}
         ${task.priority === 'high' ? 'priority-high' : ''}
         animate-fade-in-up ripple
       `}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      onClick={() => onClick(task)}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick(task);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          onClick(task);
+        }
+      }}
+      tabIndex={0}
+      role="button"
+      aria-label={`View details for task: ${task.title}`}
       data-testid={`task-card-${task.id}`}
     >
+      {/* Drag Handle - Only on desktop */}
+      {!isMobile && (
+        <div
+          {...listeners}
+          className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-grab active:cursor-grabbing hover:bg-muted/50"
+          onClick={(e) => e.stopPropagation()}
+          data-testid={`drag-handle-${task.id}`}
+        >
+          <div className="flex flex-col space-y-0.5">
+            <div className="w-3 h-0.5 bg-muted-foreground/50 rounded"></div>
+            <div className="w-3 h-0.5 bg-muted-foreground/50 rounded"></div>
+            <div className="w-3 h-0.5 bg-muted-foreground/50 rounded"></div>
+          </div>
+        </div>
+      )}
       {/* Priority indicator stripe with enhanced styling */}
       <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${
         task.priority === 'urgent' ? 'bg-red-500 shadow-red-500/50' :
