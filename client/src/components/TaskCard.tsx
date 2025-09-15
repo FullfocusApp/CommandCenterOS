@@ -44,28 +44,28 @@ export function TaskCard({ task, onClick, isDragging = false, isMobile = false }
   const getStatusColor = (status: string) => {
     switch (status) {
       case "pending_review":
-        return "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800";
+        return "bg-amber-700 text-white border-amber-800 dark:bg-amber-700 dark:text-white dark:border-amber-600";
       case "auto_merged":
-        return "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800";
+        return "bg-green-700 text-white border-green-800 dark:bg-green-700 dark:text-white dark:border-green-600";
       case "approved":
-        return "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800";
+        return "bg-green-700 text-white border-green-800 dark:bg-green-700 dark:text-white dark:border-green-600";
       case "changes_requested":
-        return "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800";
+        return "bg-red-700 text-white border-red-800 dark:bg-red-700 dark:text-white dark:border-red-600";
       case "in_progress":
-        return "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800";
+        return "bg-blue-700 text-white border-blue-800 shadow-lg shadow-blue-500/25 dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:shadow-blue-500/25";
       default:
-        return "bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-900/30 dark:text-gray-300 dark:border-gray-800";
+        return "bg-gray-700 text-white border-gray-800 dark:bg-gray-700 dark:text-white dark:border-gray-600";
     }
   };
 
   const getAgentColor = (agent: string) => {
     switch (agent) {
       case "Gemini":
-        return "bg-blue-500";
+        return "bg-blue-700";
       case "Codex":
-        return "bg-green-500";
+        return "bg-green-700";
       case "Claude":
-        return "bg-purple-500";
+        return "bg-purple-700";
       default:
         return "bg-gray-500";
     }
@@ -209,7 +209,7 @@ export function TaskCard({ task, onClick, isDragging = false, isMobile = false }
       {/* Due date warning */}
       {task.dueDate && (
         <div className={`flex items-center space-x-1 mb-3 text-xs ${
-          isOverdue ? 'text-red-600 dark:text-red-400' : 
+          isOverdue ? 'text-red-700 dark:text-red-400' : 
           'text-muted-foreground'
         }`}>
           <Calendar className="h-3 w-3" />
