@@ -36,6 +36,8 @@ interface PriorityLanesProps {
   onTaskSelect: (task: Task) => void;
   searchQuery?: string;
   isMobile?: boolean;
+  priorityFilter?: string | null;
+  onPriorityFilter?: (priority: string | null) => void;
 }
 
 const PRIORITIES: { 
@@ -94,9 +96,11 @@ interface DroppableLaneProps {
   onTaskSelect: (task: Task) => void;
   activeTask: Task | null;
   isMobile?: boolean;
+  isFiltered?: boolean;
+  onPriorityClick?: (priority: TaskPriority) => void;
 }
 
-function DroppableLane({ priority, tasks, onTaskSelect, activeTask, isMobile = false }: DroppableLaneProps) {
+function DroppableLane({ priority, tasks, onTaskSelect, activeTask, isMobile = false, isFiltered = false, onPriorityClick }: DroppableLaneProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: priority.key,
   });
@@ -118,12 +122,34 @@ function DroppableLane({ priority, tasks, onTaskSelect, activeTask, isMobile = f
       `}
       data-testid={`priority-lane-${priority.key}`}
     >
-      {/* Lane Header - Mobile Optimized */}
-      <div className="p-3 md:p-4 border-b border-border/50">
+      {/* Lane Header - Mobile Optimized - Now Clickable */}
+      <div 
+        className={`p-3 md:p-4 border-b border-border/50 transition-all duration-200 cursor-pointer hover:bg-muted/20 ${
+          isFiltered 
+            ? 'bg-primary/10 border-primary/30 shadow-md' 
+            : ''
+        }`}
+        onClick={() => onPriorityClick?.(priority.key)}
+        data-testid={`priority-header-${priority.key}`}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onPriorityClick?.(priority.key);
+          }
+        }}
+        aria-label={`Filter tasks by ${priority.label} priority`}
+      >
         <div className="flex items-center justify-between mb-2">
-          <div className={`flex items-center space-x-2 ${priority.color}`}>
+          <div className={`flex items-center space-x-2 ${priority.color} ${isFiltered ? 'font-bold' : ''}`}>
             {priority.icon}
             <h3 className="font-semibold text-sm md:text-base">{priority.label}</h3>
+            {isFiltered && (
+              <Badge variant="default" className="text-xs ml-2 bg-primary text-primary-foreground">
+                Active Filter
+              </Badge>
+            )}
           </div>
           <div className="flex items-center space-x-2">
             <Badge variant="secondary" className="text-xs px-2 py-1" data-testid={`task-count-${priority.key}`}>
@@ -180,7 +206,7 @@ function DroppableLane({ priority, tasks, onTaskSelect, activeTask, isMobile = f
   );
 }
 
-export function PriorityLanes({ onTaskSelect, searchQuery = "", isMobile = false }: PriorityLanesProps) {
+export function PriorityLanes({ onTaskSelect, searchQuery = "", isMobile = false, priorityFilter = null, onPriorityFilter }: PriorityLanesProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -212,12 +238,31 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "", isMobile = false
     },
   });
 
-  // Filter tasks based on search query
-  const filteredTasks = tasks.filter(task =>
-    task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    task.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    task.id.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Handle priority filter click
+  const handlePriorityClick = (priority: TaskPriority) => {
+    if (priorityFilter === priority) {
+      // If clicking the same priority, clear the filter
+      onPriorityFilter?.(null);
+    } else {
+      // Set new priority filter
+      onPriorityFilter?.(priority);
+    }
+  };
+
+  // Filter tasks based on search query and priority filter
+  const filteredTasks = tasks.filter(task => {
+    // Search query filter
+    const matchesSearch = searchQuery === "" || 
+      task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      task.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      task.id.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    // Priority filter
+    const matchesPriority = priorityFilter === null || 
+      (task.priority || 'medium') === priorityFilter;
+    
+    return matchesSearch && matchesPriority;
+  });
 
   // Group tasks by priority with smart sorting within each lane
   const tasksByPriority = PRIORITIES.reduce((acc, priority) => {
@@ -339,11 +384,33 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "", isMobile = false
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-6 space-y-3 md:space-y-0">
             <div>
               <h2 className="text-xl md:text-2xl font-bold text-foreground">Priority Lanes</h2>
+              {priorityFilter && (
+                <div className="flex items-center space-x-2 mt-2">
+                  <Badge variant="default" className="bg-primary text-primary-foreground" data-testid="active-filter-badge">
+                    Filtering: {PRIORITIES.find(p => p.key === priorityFilter)?.label} Priority
+                  </Badge>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => onPriorityFilter?.(null)}
+                    className="h-6 px-2 text-xs"
+                    data-testid="clear-filter-button"
+                  >
+                    Clear Filter
+                  </Button>
+                </div>
+              )}
               <p className="text-sm text-muted-foreground mt-1 hidden md:block">
-                Drag tasks between lanes to change priority. Tasks are auto-sorted by status and quality.
+                {priorityFilter 
+                  ? "Click priority headers to change filter or clear to show all tasks."
+                  : "Click priority headers to filter tasks. Drag between lanes to change priority."
+                }
               </p>
               <p className="text-xs text-muted-foreground mt-1 md:hidden">
-                Tap tasks to view details. Tasks sorted by priority.
+                {priorityFilter 
+                  ? "Tap headers to filter or clear to show all."
+                  : "Tap headers to filter. Tasks sorted by priority."
+                }
               </p>
             </div>
             <div className="flex items-center space-x-2 md:space-x-3">
@@ -372,6 +439,8 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "", isMobile = false
                 onTaskSelect={onTaskSelect}
                 activeTask={activeTask}
                 isMobile={isMobile}
+                isFiltered={priorityFilter === priority.key}
+                onPriorityClick={handlePriorityClick}
               />
             ))}
           </div>

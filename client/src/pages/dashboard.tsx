@@ -45,6 +45,7 @@ export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
   const { theme, setTheme } = useTheme();
 
   const { data: agents = [] } = useQuery<AgentStatus[]>({
@@ -320,7 +321,13 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <PriorityLanes onTaskSelect={handleTaskSelect} searchQuery={searchQuery} isMobile={isMobile} />
+                    <PriorityLanes 
+                      onTaskSelect={handleTaskSelect} 
+                      searchQuery={searchQuery} 
+                      isMobile={isMobile}
+                      priorityFilter={priorityFilter}
+                      onPriorityFilter={setPriorityFilter}
+                    />
                   </div>
                 </div>
               </TabsContent>
