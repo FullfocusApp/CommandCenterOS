@@ -14,6 +14,26 @@ export const taskStatuses = [
 ] as const;
 export type TaskStatus = typeof taskStatuses[number];
 
+// Task priorities for urgency and scheduling
+export const taskPriorities = ["urgent", "high", "medium", "low"] as const;
+export type TaskPriority = typeof taskPriorities[number];
+
+// Severity levels for change requests
+export const severityLevels = ["critical", "major", "minor", "cosmetic"] as const;
+export type SeverityLevel = typeof severityLevels[number];
+
+// Event types for notifications
+export const eventTypes = [
+  "task_created",
+  "task_updated", 
+  "task_completed",
+  "message_received",
+  "changes_requested",
+  "approval_needed",
+  "deadline_approaching"
+] as const;
+export type EventType = typeof eventTypes[number];
+
 // Core task schema for project management
 export const taskSchema = z.object({
   id: z.string(),
@@ -24,6 +44,11 @@ export const taskSchema = z.object({
   pr: z.string().optional(),
   execQuality: z.number().min(0).max(100),
   status: z.enum(taskStatuses),
+  priority: z.enum(taskPriorities).default("medium"),
+  severity: z.enum(severityLevels).optional(),
+  dueDate: z.date().optional(),
+  clearedAt: z.date().optional(),
+  watchers: z.array(z.string()).default([]),
   visuals: z.object({
     before: z.string().optional(),
     after: z.string().optional(),
@@ -96,6 +121,23 @@ export const autoMergeConfigSchema = z.object({
   maxAutoRetries: z.number().min(1).max(5).default(2),
 });
 
+// Event schema for notifications and activity tracking
+export const eventSchema = z.object({
+  id: z.string(),
+  type: z.enum(eventTypes),
+  taskId: z.string().optional(),
+  messageId: z.string().optional(),
+  title: z.string(),
+  description: z.string(),
+  read: z.boolean().default(false),
+  userId: z.string().optional(),
+  createdAt: z.date(),
+});
+
+export const insertEventSchema = eventSchema.omit({
+  createdAt: true,
+});
+
 // Export types
 export type Task = z.infer<typeof taskSchema>;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
@@ -106,3 +148,5 @@ export type TokenUsage = z.infer<typeof tokenUsageSchema>;
 export type AgentActivity = z.infer<typeof agentActivitySchema>;
 export type AgentStatus = z.infer<typeof agentStatusSchema>;
 export type AutoMergeConfig = z.infer<typeof autoMergeConfigSchema>;
+export type Event = z.infer<typeof eventSchema>;
+export type InsertEvent = z.infer<typeof insertEventSchema>;
