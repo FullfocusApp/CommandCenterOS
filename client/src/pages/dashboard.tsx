@@ -31,6 +31,9 @@ import { TaskDetailView } from "@/components/TaskDetailView";
 import { PMChatInterface } from "@/components/PMChatInterface";
 import { TodayView } from "@/components/TodayView";
 import { PriorityLanes } from "@/components/PriorityLanes";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { ActivityIndicator, AgentActivityPulse, LiveCounter, RecentlyUpdatedBadge } from "@/components/ActivityIndicator";
+import { ConnectionStatus, LiveDataIndicator } from "@/components/ConnectionStatus";
 import type { Task, AgentStatus } from "@shared/schema";
 
 export default function Dashboard() {
@@ -42,10 +45,12 @@ export default function Dashboard() {
 
   const { data: agents = [] } = useQuery<AgentStatus[]>({
     queryKey: ["/api/agents"],
+    refetchInterval: 3000, // Poll every 3 seconds for agent status
   });
 
   const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
+    refetchInterval: 5000, // Poll every 5 seconds for task updates
   });
 
   const activeAgentsCount = agents.filter(agent => agent.status === "active").length;
@@ -76,18 +81,45 @@ export default function Dashboard() {
             </div>
           </div>
           <Separator orientation="vertical" className="h-6" />
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <div className={`w-2 h-2 rounded-full ${activeAgentsCount > 0 ? 'bg-green-500' : 'bg-gray-400'} animate-pulse`}></div>
-              <span className="text-sm text-muted-foreground" data-testid="agents-status">
-                {activeAgentsCount}/3 agents active
-              </span>
+          <div className="flex items-center space-x-6">
+            {/* Live Agent Status */}
+            <div className="flex items-center space-x-3">
+              {agents.map((agent) => (
+                <AgentActivityPulse
+                  key={agent.type}
+                  agentType={agent.type}
+                  isActive={agent.status === "active"}
+                  lastActivity={agent.lastActivity}
+                  className="text-xs"
+                />
+              ))}
+              <div className="flex items-center space-x-2">
+                <ActivityIndicator status={activeAgentsCount > 0 ? "active" : "idle"} size="sm" />
+                <span className="text-sm text-muted-foreground" data-testid="agents-status">
+                  {activeAgentsCount}/3 active
+                </span>
+              </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <Activity className="h-4 w-4 text-blue-500" />
-              <span className="text-sm text-muted-foreground">
-                {inProgressTasks} tasks in progress
-              </span>
+            
+            {/* Live Task Counters */}
+            <div className="flex items-center space-x-4">
+              <LiveCounter 
+                count={inProgressTasks} 
+                label="in progress" 
+                trend={inProgressTasks > 0 ? "up" : "stable"}
+                className="text-muted-foreground"
+              />
+              <LiveCounter 
+                count={tasks.filter(task => task.status === "pending_review").length} 
+                label="pending review" 
+                className="text-muted-foreground"
+              />
+              <LiveCounter 
+                count={tasks.filter(task => task.priority === "urgent").length} 
+                label="urgent" 
+                trend={tasks.filter(task => task.priority === "urgent").length > 0 ? "up" : "stable"}
+                className="text-muted-foreground"
+              />
             </div>
           </div>
         </div>
@@ -104,6 +136,7 @@ export default function Dashboard() {
               <Moon className="h-4 w-4" />
             )}
           </Button>
+          <NotificationCenter />
           <Button
             variant="outline"
             size="sm"
@@ -113,12 +146,16 @@ export default function Dashboard() {
             <MessageSquare className="h-4 w-4 mr-2" />
             {chatExpanded ? 'Minimize Chat' : 'Expand Chat'}
           </Button>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium" data-testid="user-name">
-              Alex Chen
-            </span>
-            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-              <span className="text-sm font-medium text-muted-foreground">AC</span>
+          <div className="flex items-center space-x-3">
+            <ConnectionStatus />
+            <Separator orientation="vertical" className="h-4" />
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium" data-testid="user-name">
+                Alex Chen
+              </span>
+              <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                <span className="text-sm font-medium text-muted-foreground">AC</span>
+              </div>
             </div>
           </div>
         </div>
@@ -134,9 +171,16 @@ export default function Dashboard() {
                 <FolderOpen className="h-5 w-5 mr-2" />
                 Active Tasks
               </h2>
-              <Badge variant="secondary" className="bg-primary/10 text-primary">
-                {tasks.length}
-              </Badge>
+              <div className="flex items-center space-x-2">
+                <Badge variant="secondary" className="bg-primary/10 text-primary">
+                  {tasks.length}
+                </Badge>
+                <LiveDataIndicator 
+                  isPolling={true} 
+                  lastFetch={new Date()} 
+                  className="text-xs"
+                />
+              </div>
             </div>
           </div>
           <TaskSidebar 

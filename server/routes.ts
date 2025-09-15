@@ -224,14 +224,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Event routes
   app.get("/api/events", async (req, res) => {
     try {
-      const { userId, unreadOnly } = req.query;
-      const events = await storage.getEvents(
+      const { userId, unreadOnly, type } = req.query;
+      let events = await storage.getEvents(
         userId as string,
         unreadOnly === 'true'
       );
+      
+      // Filter by event type if specified
+      if (type && typeof type === 'string') {
+        events = events.filter(event => event.type === type);
+      }
+      
       res.json(events);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch events" });
+    }
+  });
+
+  app.get("/api/events/unread-count", async (req, res) => {
+    try {
+      const { userId } = req.query;
+      const events = await storage.getEvents(
+        userId as string,
+        true // unreadOnly = true
+      );
+      res.json({ count: events.length });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch unread count" });
     }
   });
 
@@ -244,6 +263,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(event);
     } catch (error) {
       res.status(500).json({ message: "Failed to mark event as read" });
+    }
+  });
+
+  app.post("/api/events/mark-all-read", async (req, res) => {
+    try {
+      const { userId } = req.body;
+      const events = await storage.getEvents(userId, true); // Get unread events
+      
+      // Mark all unread events as read
+      const markedEvents = await Promise.all(
+        events.map(event => storage.markEventAsRead(event.id))
+      );
+      
+      res.json({ message: "All events marked as read", count: markedEvents.length });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark all events as read" });
     }
   });
 

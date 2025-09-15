@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Search, Zap, AlertTriangle, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RecentlyUpdatedBadge } from "@/components/ActivityIndicator";
 import type { Task } from "@shared/schema";
 
 interface TaskSidebarProps {
@@ -17,6 +18,7 @@ export function TaskSidebar({ selectedTask, onTaskSelect, compact = false }: Tas
 
   const { data: tasks = [], isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
+    refetchInterval: 4000, // Poll every 4 seconds for live updates
   });
 
   const filteredTasks = tasks.filter(task =>
@@ -131,20 +133,27 @@ export function TaskSidebar({ selectedTask, onTaskSelect, compact = false }: Tas
             </div>
             
             <div className="flex items-center justify-between w-full mb-2">
-              <Badge 
-                variant="secondary" 
-                className={`text-xs px-2 py-0.5 ${
-                  task.status === "pending_review" ? "bg-amber-500/20 text-amber-400" :
-                  task.status === "auto_merged" ? "bg-green-500/20 text-green-400" :
-                  task.status === "approved" ? "bg-green-500/20 text-green-400" :
-                  task.status === "changes_requested" ? "bg-red-500/20 text-red-400" :
-                  task.status === "in_progress" ? "bg-blue-500/20 text-blue-400" :
-                  "bg-gray-500/20 text-gray-400"
-                }`}
-                data-testid={`status-${task.id}`}
-              >
-                {task.status.replace("_", " ")}
-              </Badge>
+              <div className="flex items-center space-x-2">
+                <Badge 
+                  variant="secondary" 
+                  className={`text-xs px-2 py-0.5 ${
+                    task.status === "pending_review" ? "bg-amber-500/20 text-amber-400" :
+                    task.status === "auto_merged" ? "bg-green-500/20 text-green-400" :
+                    task.status === "approved" ? "bg-green-500/20 text-green-400" :
+                    task.status === "changes_requested" ? "bg-red-500/20 text-red-400" :
+                    task.status === "in_progress" ? "bg-blue-500/20 text-blue-400" :
+                    "bg-gray-500/20 text-gray-400"
+                  }`}
+                  data-testid={`status-${task.id}`}
+                >
+                  {task.status.replace("_", " ")}
+                </Badge>
+                <RecentlyUpdatedBadge 
+                  updatedAt={task.updatedAt} 
+                  threshold={5}
+                  className="text-xs"
+                />
+              </div>
               <div className="text-xs font-medium text-gray-300">
                 {task.execQuality > 0 ? `${task.execQuality}%` : "--%"}
               </div>
