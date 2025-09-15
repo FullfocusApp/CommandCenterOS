@@ -27,12 +27,13 @@ import { useTheme } from "next-themes";
 import { TaskSidebar } from "@/components/TaskSidebar";
 import { TaskDetailView } from "@/components/TaskDetailView";
 import { PMChatInterface } from "@/components/PMChatInterface";
-import { AgentControlPanel } from "@/components/AgentControlPanel";
+// import { AgentControlPanel } from "@/components/AgentControlPanel";
+import { TodayView } from "@/components/TodayView";
 import type { Task, AgentStatus } from "@shared/schema";
 
 export default function Dashboard() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [activeView, setActiveView] = useState("tasks");
+  const [activeView, setActiveView] = useState("today");
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [rightPanelTab, setRightPanelTab] = useState("chat");
   const { theme, setTheme } = useTheme();
@@ -156,6 +157,13 @@ export default function Dashboard() {
                 <div className="bg-card border-b border-border">
                   <TabsList className="bg-transparent border-none h-12 p-0 m-0 w-full justify-start">
                     <TabsTrigger 
+                      value="today" 
+                      className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-none border-r border-border px-6"
+                    >
+                      <Activity className="h-4 w-4 mr-2" />
+                      Today
+                    </TabsTrigger>
+                    <TabsTrigger 
                       value="tasks" 
                       className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-none border-r border-border px-6"
                     >
@@ -181,12 +189,16 @@ export default function Dashboard() {
 
                 {/* Tab Content */}
                 <div className="flex-1 bg-background overflow-hidden">
+                  <TabsContent value="today" className="m-0 h-full">
+                    <TodayView onTaskSelect={handleTaskSelect} />
+                  </TabsContent>
+                  
                   <TabsContent value="tasks" className="m-0 h-full">
                     <TaskDetailView selectedTask={selectedTask} />
                   </TabsContent>
                   
                   <TabsContent value="agents" className="m-0 h-full">
-                    <AgentControlPanel />
+                    {/* <AgentControlPanel /> */}
                   </TabsContent>
                   
                   <TabsContent value="metrics" className="m-0 h-full">
