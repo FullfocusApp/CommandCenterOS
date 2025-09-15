@@ -9,9 +9,10 @@ import type { Task } from "@shared/schema";
 interface TaskSidebarProps {
   selectedTask: Task | null;
   onTaskSelect: (task: Task) => void;
+  compact?: boolean;
 }
 
-export function TaskSidebar({ selectedTask, onTaskSelect }: TaskSidebarProps) {
+export function TaskSidebar({ selectedTask, onTaskSelect, compact = false }: TaskSidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: tasks = [], isLoading } = useQuery<Task[]>({
@@ -67,65 +68,51 @@ export function TaskSidebar({ selectedTask, onTaskSelect }: TaskSidebarProps) {
 
   if (isLoading) {
     return (
-      <aside className="col-span-3 bg-card rounded-xl border border-border shadow-sm flex flex-col">
-        <div className="p-4 border-b border-border">
-          <div className="animate-pulse">
-            <div className="h-6 bg-muted rounded mb-3"></div>
-            <div className="h-10 bg-muted rounded"></div>
-          </div>
-        </div>
-        <div className="flex-1 p-4 space-y-3">
+      <div className="flex-1 p-4">
+        <div className="animate-pulse space-y-3">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="animate-pulse">
-              <div className="h-20 bg-muted rounded-lg"></div>
-            </div>
+            <div key={i} className="h-16 bg-gray-800 rounded-lg"></div>
           ))}
         </div>
-      </aside>
+      </div>
     );
   }
 
   return (
-    <aside className="col-span-3 bg-card rounded-xl border border-border shadow-sm flex flex-col">
-      <div className="p-4 border-b border-border">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-lg font-semibold">Active Tasks</h3>
-          <Badge variant="secondary" data-testid="task-count">
-            {tasks.length}
-          </Badge>
-        </div>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+    <div className="flex-1 flex flex-col">
+      {!compact && (
+        <div className="relative mb-3">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
           <Input
             type="text"
             placeholder="Search tasks..."
-            className="pl-10"
+            className="pl-10 bg-[#1c2128] border-gray-700 text-gray-200 placeholder-gray-400"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             data-testid="search-tasks"
           />
         </div>
-      </div>
+      )}
       
-      <div className="flex-1 p-4 space-y-3 overflow-y-auto">
+      <div className="flex-1 space-y-2 overflow-y-auto">
         {filteredTasks.map((task) => (
           <Button
             key={task.id}
             variant="ghost"
-            className={`w-full text-left p-4 h-auto flex-col items-start rounded-lg border transition-all duration-200 ${
+            className={`w-full text-left p-3 h-auto flex-col items-start rounded-md transition-all duration-200 ${
               selectedTask?.id === task.id
-                ? "border-2 border-primary bg-primary/5 hover:bg-primary/10"
-                : "border-border bg-card hover:bg-accent"
+                ? "bg-blue-500/10 border border-blue-500/30 text-gray-100"
+                : "bg-[#1c2128] border border-gray-800 hover:bg-gray-800 text-gray-200"
             }`}
             onClick={() => onTaskSelect(task)}
             data-testid={`task-${task.id}`}
           >
             <div className="flex items-start justify-between w-full mb-2">
               <div className="flex-1">
-                <h4 className="font-medium text-foreground text-sm mb-1">
+                <h4 className="font-medium text-sm mb-1">
                   {task.title}
                 </h4>
-                <p className="text-xs text-muted-foreground">{task.id}</p>
+                <p className="text-xs text-gray-400">{task.id}</p>
               </div>
               <div className="flex items-center space-x-1">
                 {task.status === "pending_review" && (
@@ -143,29 +130,36 @@ export function TaskSidebar({ selectedTask, onTaskSelect }: TaskSidebarProps) {
               </div>
             </div>
             
-            <div className="flex items-center justify-between w-full mb-3">
+            <div className="flex items-center justify-between w-full mb-2">
               <Badge 
                 variant="secondary" 
-                className={`text-xs ${getStatusColor(task.status)}`}
+                className={`text-xs px-2 py-0.5 ${
+                  task.status === "pending_review" ? "bg-amber-500/20 text-amber-400" :
+                  task.status === "auto_merged" ? "bg-green-500/20 text-green-400" :
+                  task.status === "approved" ? "bg-green-500/20 text-green-400" :
+                  task.status === "changes_requested" ? "bg-red-500/20 text-red-400" :
+                  task.status === "in_progress" ? "bg-blue-500/20 text-blue-400" :
+                  "bg-gray-500/20 text-gray-400"
+                }`}
                 data-testid={`status-${task.id}`}
               >
                 {task.status.replace("_", " ")}
               </Badge>
-              <div className="text-xs font-medium text-foreground">
+              <div className="text-xs font-medium text-gray-300">
                 {task.execQuality > 0 ? `${task.execQuality}%` : "--%"}
               </div>
             </div>
             
-            <div className="w-full bg-muted rounded-full h-1.5 mb-3">
+            <div className="w-full bg-gray-800 rounded-full h-1 mb-2">
               <div 
-                className="h-1.5 rounded-full transition-all duration-300"
+                className="h-1 rounded-full transition-all duration-300"
                 style={{
                   width: `${task.execQuality}%`,
                   background: task.execQuality >= 80 
-                    ? "hsl(142 76% 36%)" 
+                    ? "#22c55e" 
                     : task.execQuality >= 60 
-                    ? "hsl(39 84% 56%)" 
-                    : "hsl(0 84% 60%)"
+                    ? "#f59e0b" 
+                    : "#ef4444"
                 }}
               ></div>
             </div>
@@ -175,7 +169,7 @@ export function TaskSidebar({ selectedTask, onTaskSelect }: TaskSidebarProps) {
                 {task.agents.map((agent) => (
                   <div
                     key={agent}
-                    className={`w-5 h-5 ${getAgentColor(agent)} rounded text-white text-xs flex items-center justify-center font-medium`}
+                    className={`w-4 h-4 ${getAgentColor(agent)} rounded text-white text-xs flex items-center justify-center font-medium`}
                     title={agent}
                     data-testid={`agent-${agent.toLowerCase()}-${task.id}`}
                   >
@@ -183,13 +177,13 @@ export function TaskSidebar({ selectedTask, onTaskSelect }: TaskSidebarProps) {
                   </div>
                 ))}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-gray-500">
                 {getTimeAgo(task.updatedAt)}
               </div>
             </div>
           </Button>
         ))}
       </div>
-    </aside>
+    </div>
   );
 }
