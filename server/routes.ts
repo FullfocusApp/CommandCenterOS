@@ -295,27 +295,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/tasks/:id/request-changes", async (req, res) => {
     try {
-      const { feedback } = req.body;
+      const { rating, severity, feedback } = req.body;
+      
+      // Validate required fields
+      if (!rating || rating < 1 || rating > 5) {
+        return res.status(400).json({ message: "Rating is required and must be between 1-5" });
+      }
+      
+      if (!severity || !["critical", "major", "minor", "cosmetic"].includes(severity)) {
+        return res.status(400).json({ message: "Severity is required and must be one of: critical, major, minor, cosmetic" });
+      }
+      
+      if (!feedback || feedback.trim().length < 10) {
+        return res.status(400).json({ message: "Feedback is required and must be at least 10 characters" });
+      }
+      
+      if (feedback.trim().length > 300) {
+        return res.status(400).json({ message: "Feedback must not exceed 300 characters" });
+      }
+      
       const task = await storage.updateTaskStatus(req.params.id, "changes_requested");
       if (!task) {
         return res.status(404).json({ message: "Task not found" });
       }
       
-      // Generate PM response
+      // Generate detailed PM response based on rating and severity
+      const ratingText = {
+        1: "needs major improvements",
+        2: "is below expectations", 
+        3: "meets basic requirements but needs enhancement",
+        4: "is good work with minor adjustments needed",
+        5: "is excellent work with small refinements needed"
+      }[rating as 1 | 2 | 3 | 4 | 5];
+      
+      const severityText = {
+        critical: "This is critical and needs immediate attention",
+        major: "This is a significant issue that affects user experience", 
+        minor: "This is a minor improvement that can be addressed",
+        cosmetic: "This is a visual enhancement that would improve the overall quality"
+      }[severity as "critical" | "major" | "minor" | "cosmetic"];
+      
       await storage.createChatMessage({
         id: randomUUID(),
         from: "pm",
-        text: `Understood. I'll route your feedback to the agents and iterate on "${task.title}". ${feedback ? `Specific feedback: ${feedback}` : 'I\'ll analyze the current implementation and propose improvements.'}`,
+        text: `Got it! You've rated "${task.title}" ${rating}/5 stars - ${ratingText}. ${severityText}. Your feedback: "${feedback.trim()}". I'll coordinate with the agents to address these ${severity} issues and provide an updated version.`,
         taskId: task.id,
       });
       
-      // Create changes requested event
+      // Create detailed changes requested event
       await storage.createEvent({
         id: randomUUID(),
         type: "changes_requested",
         taskId: task.id,
         title: `Changes Requested: ${task.title}`,
-        description: `Changes have been requested for task ${task.id}. ${feedback ? `Feedback: ${feedback}` : 'Reviewing current implementation for improvements.'}`,
+        description: `Changes requested for task ${task.id}. Rating: ${rating}/5 stars, Severity: ${severity}. Feedback: "${feedback.trim()}"`,
         read: false,
         userId: "user@dockdirect.com",
       });

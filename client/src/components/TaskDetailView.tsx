@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Github } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { RequestChangesModal } from "@/components/RequestChangesModal";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Task, QualityMetrics } from "@shared/schema";
@@ -12,6 +14,7 @@ interface TaskDetailViewProps {
 }
 
 export function TaskDetailView({ selectedTask }: TaskDetailViewProps) {
+  const [requestChangesModalOpen, setRequestChangesModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -42,29 +45,6 @@ export function TaskDetailView({ selectedTask }: TaskDetailViewProps) {
     },
   });
 
-  const requestChangesMutation = useMutation({
-    mutationFn: async ({ taskId, feedback }: { taskId: string; feedback?: string }) => {
-      const response = await apiRequest("POST", `/api/tasks/${taskId}/request-changes`, {
-        feedback,
-      });
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
-      toast({
-        title: "Changes Requested",
-        description: "Your feedback has been sent to the agents.",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to request changes. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
 
   const handleApproval = () => {
     if (selectedTask) {
@@ -73,9 +53,7 @@ export function TaskDetailView({ selectedTask }: TaskDetailViewProps) {
   };
 
   const handleChangesRequested = () => {
-    if (selectedTask) {
-      requestChangesMutation.mutate({ taskId: selectedTask.id });
-    }
+    setRequestChangesModalOpen(true);
   };
 
   const getAgentDetails = (agent: string) => {
@@ -269,7 +247,6 @@ export function TaskDetailView({ selectedTask }: TaskDetailViewProps) {
             <Button
               variant="secondary"
               onClick={handleChangesRequested}
-              disabled={requestChangesMutation.isPending}
               data-testid="request-changes-button"
             >
               Request Changes
@@ -284,6 +261,13 @@ export function TaskDetailView({ selectedTask }: TaskDetailViewProps) {
           </div>
         </div>
       </div>
+      
+      {/* Request Changes Modal */}
+      <RequestChangesModal
+        open={requestChangesModalOpen}
+        onOpenChange={setRequestChangesModalOpen}
+        task={selectedTask}
+      />
     </main>
   );
 }
