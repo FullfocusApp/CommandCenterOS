@@ -9,7 +9,10 @@ import {
   type AgentType,
   type AutoMergeConfig,
   type TokenUsage,
-  type AgentActivity
+  type AgentActivity,
+  type Event,
+  type InsertEvent,
+  type TaskPriority
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -20,6 +23,9 @@ export interface IStorage {
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined>;
   updateTaskStatus(id: string, status: TaskStatus): Promise<Task | undefined>;
+  getTasksByPriority(priority: TaskPriority): Promise<Task[]>;
+  addTaskWatcher(taskId: string, watcher: string): Promise<Task | undefined>;
+  removeTaskWatcher(taskId: string, watcher: string): Promise<Task | undefined>;
   
   // Chat Messages
   getChatMessages(): Promise<ChatMessage[]>;
@@ -36,6 +42,11 @@ export interface IStorage {
   // Auto-merge Configuration
   getAutoMergeConfig(): Promise<AutoMergeConfig>;
   updateAutoMergeConfig(config: Partial<AutoMergeConfig>): Promise<AutoMergeConfig>;
+  
+  // Events
+  getEvents(userId?: string, unreadOnly?: boolean): Promise<Event[]>;
+  createEvent(event: InsertEvent): Promise<Event>;
+  markEventAsRead(id: string): Promise<Event | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -44,12 +55,14 @@ export class MemStorage implements IStorage {
   private agentStatuses: Map<AgentType, AgentStatus>;
   private qualityMetrics: Map<string, QualityMetrics>;
   private autoMergeConfig: AutoMergeConfig;
+  private events: Map<string, Event>;
 
   constructor() {
     this.tasks = new Map();
     this.chatMessages = new Map();
     this.agentStatuses = new Map();
     this.qualityMetrics = new Map();
+    this.events = new Map();
     this.autoMergeConfig = {
       autoMergeThreshold: 85,
       humanReviewThreshold: 70,
@@ -74,6 +87,9 @@ export class MemStorage implements IStorage {
         pr: "https://github.com/dockdirect/main/pull/123",
         execQuality: 87,
         status: "pending_review",
+        priority: "high",
+        dueDate: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+        watchers: ["dev@dockdirect.com", "design@dockdirect.com"],
         visuals: {
           before: "/api/placeholder/shipper-before.png",
           after: "/api/placeholder/shipper-after.png",
@@ -91,6 +107,9 @@ export class MemStorage implements IStorage {
         pr: "https://github.com/dockdirect/main/pull/124",
         execQuality: 92,
         status: "auto_merged",
+        priority: "low",
+        clearedAt: new Date(now.getTime() - 30 * 60 * 1000),
+        watchers: ["dev@dockdirect.com"],
         visuals: {
           before: "/api/placeholder/nav-before.png",
           after: "/api/placeholder/nav-after.png",
@@ -107,6 +126,10 @@ export class MemStorage implements IStorage {
         branch: "security/payment-hardening",
         execQuality: 78,
         status: "changes_requested",
+        priority: "urgent",
+        severity: "critical",
+        dueDate: new Date(now.getTime() + 4 * 60 * 60 * 1000),
+        watchers: ["security@dockdirect.com", "dev@dockdirect.com", "cto@dockdirect.com"],
         visuals: {},
         notes: "Claude identified potential security vulnerabilities in payment validation. Requires additional review before proceeding.",
         createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
@@ -120,6 +143,9 @@ export class MemStorage implements IStorage {
         branch: "perf/dashboard-optimization",
         execQuality: 65,
         status: "in_progress",
+        priority: "medium",
+        dueDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
+        watchers: ["dev@dockdirect.com", "product@dockdirect.com"],
         visuals: {},
         notes: "Gemini analyzing performance bottlenecks, Codex implementing lazy loading, Claude will review implementation quality.",
         createdAt: new Date(now.getTime() - 30 * 60 * 1000),
@@ -273,6 +299,62 @@ export class MemStorage implements IStorage {
       security: 85,
       ux: 92,
     });
+
+    // Sample events for notification system
+    const events: Event[] = [
+      {
+        id: randomUUID(),
+        type: "approval_needed",
+        taskId: "DD-001",
+        title: "ShipperCard UI Polish Ready for Review",
+        description: "Task DD-001 has been completed by the agent team and needs your approval.",
+        read: false,
+        userId: "user@dockdirect.com",
+        createdAt: new Date(now.getTime() - 2 * 60 * 1000),
+      },
+      {
+        id: randomUUID(),
+        type: "task_completed",
+        taskId: "DD-002",
+        title: "Navigation Spacing Fix Auto-Merged",
+        description: "Task DD-002 was automatically merged with 92% execution quality.",
+        read: true,
+        userId: "user@dockdirect.com",
+        createdAt: new Date(now.getTime() - 30 * 60 * 1000),
+      },
+      {
+        id: randomUUID(),
+        type: "changes_requested",
+        taskId: "DD-003",
+        title: "Payment Security Review Needs Attention",
+        description: "Critical security issues found in payment integration. Immediate action required.",
+        read: false,
+        userId: "user@dockdirect.com",
+        createdAt: new Date(now.getTime() - 10 * 60 * 1000),
+      },
+      {
+        id: randomUUID(),
+        type: "deadline_approaching",
+        taskId: "DD-003",
+        title: "Urgent: Payment Security Deadline in 4 Hours",
+        description: "Task DD-003 deadline is approaching. Priority: Urgent, Severity: Critical.",
+        read: false,
+        userId: "user@dockdirect.com",
+        createdAt: new Date(now.getTime() - 5 * 60 * 1000),
+      },
+      {
+        id: randomUUID(),
+        type: "task_updated",
+        taskId: "DD-004",
+        title: "Dashboard Optimization In Progress",
+        description: "Gemini is analyzing performance bottlenecks, Codex implementing optimizations.",
+        read: true,
+        userId: "user@dockdirect.com",
+        createdAt: new Date(now.getTime() - 1 * 60 * 1000),
+      },
+    ];
+
+    events.forEach(event => this.events.set(event.id, event));
   }
 
   async getTasks(): Promise<Task[]> {
@@ -361,6 +443,64 @@ export class MemStorage implements IStorage {
   async updateAutoMergeConfig(config: Partial<AutoMergeConfig>): Promise<AutoMergeConfig> {
     this.autoMergeConfig = { ...this.autoMergeConfig, ...config };
     return this.autoMergeConfig;
+  }
+
+  async getTasksByPriority(priority: TaskPriority): Promise<Task[]> {
+    return Array.from(this.tasks.values())
+      .filter(task => task.priority === priority)
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  async addTaskWatcher(taskId: string, watcher: string): Promise<Task | undefined> {
+    const task = this.tasks.get(taskId);
+    if (!task) return undefined;
+    
+    const watchers = task.watchers || [];
+    if (!watchers.includes(watcher)) {
+      return this.updateTask(taskId, { watchers: [...watchers, watcher] });
+    }
+    return task;
+  }
+
+  async removeTaskWatcher(taskId: string, watcher: string): Promise<Task | undefined> {
+    const task = this.tasks.get(taskId);
+    if (!task) return undefined;
+    
+    const watchers = task.watchers || [];
+    const updatedWatchers = watchers.filter(w => w !== watcher);
+    return this.updateTask(taskId, { watchers: updatedWatchers });
+  }
+
+  async getEvents(userId?: string, unreadOnly?: boolean): Promise<Event[]> {
+    let events = Array.from(this.events.values());
+    
+    if (userId) {
+      events = events.filter(event => event.userId === userId);
+    }
+    
+    if (unreadOnly) {
+      events = events.filter(event => !event.read);
+    }
+    
+    return events.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createEvent(insertEvent: InsertEvent): Promise<Event> {
+    const event: Event = {
+      ...insertEvent,
+      createdAt: new Date(),
+    };
+    this.events.set(event.id, event);
+    return event;
+  }
+
+  async markEventAsRead(id: string): Promise<Event | undefined> {
+    const event = this.events.get(id);
+    if (!event) return undefined;
+    
+    const updatedEvent = { ...event, read: true };
+    this.events.set(id, updatedEvent);
+    return updatedEvent;
   }
 }
 

@@ -1,8 +1,25 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertChatMessageSchema, insertTaskSchema } from "@shared/schema";
+import { insertChatMessageSchema, insertTaskSchema, insertEventSchema, taskPriorities } from "@shared/schema";
 import { randomUUID } from "crypto";
+
+// Date coercion utility for handling form data
+function coerceDates(obj: any): any {
+  if (!obj || typeof obj !== 'object') return obj;
+  
+  const result = { ...obj };
+  
+  // Handle date fields that might come as strings
+  if (result.dueDate && typeof result.dueDate === 'string') {
+    result.dueDate = new Date(result.dueDate);
+  }
+  if (result.clearedAt && typeof result.clearedAt === 'string') {
+    result.clearedAt = new Date(result.clearedAt);
+  }
+  
+  return result;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Task routes
@@ -29,11 +46,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/tasks", async (req, res) => {
     try {
+      const coercedData = coerceDates(req.body);
       const validatedData = insertTaskSchema.parse({
-        ...req.body,
+        ...coercedData,
         id: randomUUID(),
       });
       const task = await storage.createTask(validatedData);
+      
+      // Create event for task creation
+      await storage.createEvent({
+        id: randomUUID(),
+        type: "task_created",
+        taskId: task.id,
+        title: `New Task Created: ${task.title}`,
+        description: `Task ${task.id} has been created with priority ${task.priority || 'medium'}.`,
+        read: false,
+        userId: "user@dockdirect.com",
+      });
+      
       res.status(201).json(task);
     } catch (error) {
       res.status(400).json({ message: "Invalid task data" });
@@ -47,9 +77,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!task) {
         return res.status(404).json({ message: "Task not found" });
       }
+      
+      // Create event for status update
+      await storage.createEvent({
+        id: randomUUID(),
+        type: "task_updated",
+        taskId: task.id,
+        title: `Task Status Updated: ${task.title}`,
+        description: `Task ${task.id} status changed to ${status}.`,
+        read: false,
+        userId: "user@dockdirect.com",
+      });
+      
       res.json(task);
     } catch (error) {
       res.status(500).json({ message: "Failed to update task status" });
+    }
+  });
+
+  // Task filtering and management routes
+  app.get("/api/tasks/priority/:priority", async (req, res) => {
+    try {
+      const priority = req.params.priority;
+      if (!taskPriorities.includes(priority as any)) {
+        return res.status(400).json({ message: "Invalid priority" });
+      }
+      const tasks = await storage.getTasksByPriority(priority as any);
+      res.json(tasks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tasks by priority" });
+    }
+  });
+
+  app.post("/api/tasks/:id/watchers", async (req, res) => {
+    try {
+      const { watcher } = req.body;
+      if (!watcher) {
+        return res.status(400).json({ message: "Watcher email required" });
+      }
+      const task = await storage.addTaskWatcher(req.params.id, watcher);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      res.json(task);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to add task watcher" });
+    }
+  });
+
+  app.delete("/api/tasks/:id/watchers/:watcher", async (req, res) => {
+    try {
+      const task = await storage.removeTaskWatcher(req.params.id, req.params.watcher);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      res.json(task);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to remove task watcher" });
     }
   });
 
@@ -99,6 +183,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Event routes
+  app.get("/api/events", async (req, res) => {
+    try {
+      const { userId, unreadOnly } = req.query;
+      const events = await storage.getEvents(
+        userId as string,
+        unreadOnly === 'true'
+      );
+      res.json(events);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch events" });
+    }
+  });
+
+  app.post("/api/events/:id/read", async (req, res) => {
+    try {
+      const event = await storage.markEventAsRead(req.params.id);
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      res.json(event);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark event as read" });
+    }
+  });
+
   // Quality metrics routes
   app.get("/api/tasks/:id/quality", async (req, res) => {
     try {
@@ -128,6 +238,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         taskId: task.id,
       });
       
+      // Create approval event
+      await storage.createEvent({
+        id: randomUUID(),
+        type: "task_completed",
+        taskId: task.id,
+        title: `Task Approved: ${task.title}`,
+        description: `Task ${task.id} has been approved and merged successfully.`,
+        read: false,
+        userId: "user@dockdirect.com",
+      });
+      
       res.json(task);
     } catch (error) {
       res.status(500).json({ message: "Failed to approve task" });
@@ -148,6 +269,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         from: "pm",
         text: `Understood. I'll route your feedback to the agents and iterate on "${task.title}". ${feedback ? `Specific feedback: ${feedback}` : 'I\'ll analyze the current implementation and propose improvements.'}`,
         taskId: task.id,
+      });
+      
+      // Create changes requested event
+      await storage.createEvent({
+        id: randomUUID(),
+        type: "changes_requested",
+        taskId: task.id,
+        title: `Changes Requested: ${task.title}`,
+        description: `Changes have been requested for task ${task.id}. ${feedback ? `Feedback: ${feedback}` : 'Reviewing current implementation for improvements.'}`,
+        read: false,
+        userId: "user@dockdirect.com",
       });
       
       res.json(task);
