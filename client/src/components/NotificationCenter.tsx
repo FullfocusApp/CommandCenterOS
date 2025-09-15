@@ -164,7 +164,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
         <Button
           variant="outline"
           size="sm"
-          className={cn("relative", className)}
+          className={cn("relative premium-button glass-effect hover:shadow-lg", className)}
           data-testid="notification-bell"
         >
           {unreadCount > 0 ? (
@@ -175,7 +175,8 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs animate-pulse"
+              className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs animate-bounce-in"
+              style={{boxShadow: 'var(--shadow-md)'}}
               data-testid="notification-count"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
@@ -184,7 +185,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
         </Button>
       </PopoverTrigger>
       
-      <PopoverContent className="w-96 p-0" align="end">
+      <PopoverContent className="w-96 p-0 glass-effect animate-scale-in" align="end" style={{boxShadow: 'var(--shadow-xl)'}}>
         <div className="p-4 border-b border-border">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-foreground">Notifications</h3>

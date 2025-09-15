@@ -117,23 +117,31 @@ export function TaskCard({ task, onClick, isDragging = false }: TaskCardProps) {
       {...attributes}
       {...listeners}
       className={`
-        group relative bg-card border border-border rounded-xl p-4 cursor-grab active:cursor-grabbing
-        transition-all duration-200 hover:shadow-md hover:border-border/60
-        ${isSortableDragging ? 'opacity-50 rotate-3 scale-105 shadow-2xl z-50' : ''}
-        ${isDragging ? 'shadow-xl' : ''}
-        ${isOverdue ? 'border-red-300 dark:border-red-700' : ''}
+        task-card group relative cursor-grab active:cursor-grabbing overflow-hidden
+        ${isSortableDragging ? 'dragging opacity-75' : ''}
+        ${isDragging ? 'dragging' : ''}
+        ${isOverdue ? 'border-red-300 dark:border-red-700 priority-urgent' : ''}
+        ${task.priority === 'urgent' ? 'priority-urgent' : ''}
+        ${task.priority === 'high' ? 'priority-high' : ''}
+        animate-fade-in-up ripple
       `}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      onClick={() => onClick(task)}
       data-testid={`task-card-${task.id}`}
     >
-      {/* Priority indicator stripe */}
+      {/* Priority indicator stripe with enhanced styling */}
       <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${
-        task.priority === 'urgent' ? 'bg-red-500' :
-        task.priority === 'high' ? 'bg-orange-500' :
-        task.priority === 'medium' ? 'bg-blue-500' :
+        task.priority === 'urgent' ? 'bg-red-500 shadow-red-500/50' :
+        task.priority === 'high' ? 'bg-orange-500 shadow-orange-500/50' :
+        task.priority === 'medium' ? 'bg-blue-500 shadow-blue-500/50' :
         'bg-gray-400'
-      }`} />
+      }`} style={{
+        boxShadow: task.priority === 'urgent' ? '0 0 8px rgba(239, 68, 68, 0.3)' : 'none'
+      }} />
+      
+      {/* Gradient overlay for premium feel */}
+      <div className="absolute inset-0 bg-premium-gradient-subtle opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-xl" />
 
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
@@ -150,14 +158,14 @@ export function TaskCard({ task, onClick, isDragging = false }: TaskCardProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="premium-button h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-primary/10 z-10"
           onClick={(e) => {
             e.stopPropagation();
             onClick(task);
           }}
           data-testid={`task-details-${task.id}`}
         >
-          <ExternalLink className="h-3 w-3" />
+          <ExternalLink className="h-3.5 w-3.5" />
         </Button>
       </div>
 
@@ -174,19 +182,24 @@ export function TaskCard({ task, onClick, isDragging = false }: TaskCardProps) {
         </div>
       </div>
 
-      {/* Progress bar */}
-      <div className="w-full bg-muted rounded-full h-1 mb-3">
+      {/* Enhanced Progress bar */}
+      <div className="w-full bg-muted rounded-full h-1.5 mb-3 overflow-hidden relative">
         <div 
-          className="h-1 rounded-full transition-all duration-300"
+          className="execution-quality-bar h-full transition-all duration-500 ease-out relative"
           style={{
             width: `${task.execQuality}%`,
             background: task.execQuality >= 80 
-              ? "#22c55e" 
+              ? "linear-gradient(90deg, #10b981, #22c55e)" 
               : task.execQuality >= 60 
-              ? "#f59e0b" 
-              : "#ef4444"
+              ? "linear-gradient(90deg, #f59e0b, #fbbf24)" 
+              : "linear-gradient(90deg, #ef4444, #f87171)"
           }}
-        />
+        >
+          {/* Shimmer effect for active progress */}
+          {task.status === 'in_progress' && (
+            <div className="absolute inset-0 bg-white/30 animate-pulse rounded-full" />
+          )}
+        </div>
       </div>
 
       {/* Due date warning */}
@@ -207,27 +220,36 @@ export function TaskCard({ task, onClick, isDragging = false }: TaskCardProps) {
 
       {/* Footer */}
       <div className="flex items-center justify-between">
-        {/* Agents */}
-        <div className="flex items-center space-x-1">
-          {task.agents.slice(0, 3).map((agent) => (
+        {/* Agents with enhanced styling */}
+        <div className="flex items-center space-x-1.5 relative z-10">
+          {task.agents.slice(0, 3).map((agent, index) => (
             <div
               key={agent}
-              className={`w-5 h-5 ${getAgentColor(agent)} rounded-full text-white text-xs flex items-center justify-center font-medium`}
+              className={`
+                agent-badge w-6 h-6 ${getAgentColor(agent)} rounded-full text-white text-xs 
+                flex items-center justify-center font-bold shadow-md
+                ${task.status === 'in_progress' ? 'active' : ''}
+                hover:scale-110 transition-all duration-200
+              `}
               title={agent}
               data-testid={`agent-${agent.toLowerCase()}-${task.id}`}
+              style={{
+                zIndex: 10 - index,
+                marginLeft: index > 0 ? '-4px' : '0'
+              }}
             >
               {agent === "Gemini" ? "G" : agent === "Codex" ? "C" : "Cl"}
             </div>
           ))}
           {task.agents.length > 3 && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground font-medium bg-muted/50 px-1.5 py-0.5 rounded">
               +{task.agents.length - 3}
             </div>
           )}
           {task.watchers && task.watchers.length > 0 && (
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+            <div className="flex items-center space-x-1 text-xs text-muted-foreground bg-muted/30 px-1.5 py-0.5 rounded-md">
               <Users className="h-3 w-3" />
-              <span>{task.watchers.length}</span>
+              <span className="font-medium">{task.watchers.length}</span>
             </div>
           )}
         </div>

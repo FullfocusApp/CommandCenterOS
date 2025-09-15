@@ -67,17 +67,17 @@ export default function Dashboard() {
   return (
     <div className="h-screen bg-background text-foreground flex flex-col">
       {/* Top Status Bar */}
-      <div className="h-12 bg-card border-b border-border flex items-center justify-between px-4 shadow-sm">
+      <div className="h-14 glass-effect border-b border-border/50 flex items-center justify-between px-6 backdrop-blur-xl animate-fade-in-down" style={{boxShadow: 'var(--shadow-md)'}}>
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Bot className="h-4 w-4 text-primary-foreground" />
+            <div className="w-10 h-10 bg-premium-gradient rounded-xl flex items-center justify-center shadow-md hover:scale-105 transition-all duration-300">
+              <Bot className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-semibold text-foreground" data-testid="app-title">
+              <h1 className="text-xl font-bold gradient-text" data-testid="app-title">
                 DockDirect
               </h1>
-              <p className="text-xs text-muted-foreground">AI Agent PM Dashboard</p>
+              <p className="text-xs text-muted-foreground font-medium">AI Agent PM Dashboard</p>
             </div>
           </div>
           <Separator orientation="vertical" className="h-6" />
@@ -128,6 +128,7 @@ export default function Dashboard() {
             variant="outline"
             size="sm"
             onClick={toggleTheme}
+            className="premium-button glass-effect hover:scale-105"
             data-testid="theme-toggle"
           >
             {theme === "dark" ? (
@@ -164,8 +165,8 @@ export default function Dashboard() {
       {/* Main Content Area */}
       <div className="flex-1 flex overflow-hidden" style={{ paddingBottom: chatExpanded ? '400px' : '120px' }}>
         {/* Left Sidebar - Active Tasks */}
-        <div className="w-80 bg-card border-r border-border flex flex-col">
-          <div className="p-4 border-b border-border">
+        <div className="w-80 glass-effect border-r border-border/50 flex flex-col backdrop-blur-sm animate-slide-in-left">
+          <div className="p-5 border-b border-border/50 bg-premium-gradient-subtle">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-lg font-semibold text-foreground flex items-center">
                 <FolderOpen className="h-5 w-5 mr-2" />
@@ -191,11 +192,11 @@ export default function Dashboard() {
         </div>
 
         {/* Main Content Panel */}
-        <div className="flex-1 bg-background flex flex-col">
+        <div className="flex-1 bg-premium-gradient-subtle flex flex-col animate-fade-in-up">
           {/* Tab Navigation */}
           <Tabs value={activeView} onValueChange={setActiveView} className="flex-1 flex flex-col">
-            <div className="bg-card border-b border-border">
-              <TabsList className="bg-transparent border-none h-12 p-0 m-0 w-full justify-start">
+            <div className="glass-effect border-b border-border/50">
+              <TabsList className="bg-transparent border-none h-12 p-0 m-0 w-full justify-start premium-scroll">
                 <TabsTrigger 
                   value="today" 
                   className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-none border-r border-border px-6"

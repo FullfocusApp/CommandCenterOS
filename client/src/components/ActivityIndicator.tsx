@@ -90,15 +90,15 @@ export function ActivityIndicator({
   const config = getStatusConfig();
 
   const dotClasses = cn(
-    "rounded-full transition-all duration-300",
+    "status-indicator rounded-full transition-all duration-300 relative",
     getSizeClasses(),
     config.color,
-    animate && config.pulse && "animate-pulse",
-    animate && config.glow && "shadow-sm",
-    config.color === "bg-green-500" && config.glow && "shadow-green-400/50",
-    config.color === "bg-blue-500" && config.glow && "shadow-blue-400/50",
-    config.color === "bg-orange-500" && config.glow && "shadow-orange-400/50",
-    config.color === "bg-yellow-500" && config.glow && "shadow-yellow-400/50",
+    animate && config.pulse && "active",
+    animate && config.glow && "shadow-md",
+    config.color === "bg-green-500" && config.glow && "shadow-green-400/60",
+    config.color === "bg-blue-500" && config.glow && "shadow-blue-400/60",
+    config.color === "bg-orange-500" && config.glow && "shadow-orange-400/60",
+    config.color === "bg-yellow-500" && config.glow && "shadow-yellow-400/60",
     className
   );
 
@@ -183,23 +183,24 @@ export function AgentActivityPulse({
   const getAgentColor = () => {
     switch (agentType) {
       case "Gemini":
-        return "border-blue-500 text-blue-700 dark:text-blue-400";
+        return "border-blue-500 text-blue-700 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20";
       case "Codex":
-        return "border-green-500 text-green-700 dark:text-green-400";
+        return "border-green-500 text-green-700 dark:text-green-400 bg-green-50/50 dark:bg-green-950/20";
       case "Claude":
-        return "border-orange-500 text-orange-700 dark:text-orange-400";
+        return "border-orange-500 text-orange-700 dark:text-orange-400 bg-orange-50/50 dark:bg-orange-950/20";
       default:
-        return "border-gray-500 text-gray-700 dark:text-gray-400";
+        return "border-gray-500 text-gray-700 dark:text-gray-400 bg-gray-50/50 dark:bg-gray-950/20";
     }
   };
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative agent-badge", className)}>
       <div className={cn(
-        "rounded-full border-2 px-3 py-1 text-xs font-medium transition-all duration-300",
+        "rounded-full border-2 px-3 py-1.5 text-xs font-semibold transition-all duration-300 glass-effect",
         getAgentColor(),
-        isActive && "bg-background/50",
-        showActivity && "animate-pulse shadow-sm"
+        isActive && "shadow-md",
+        showActivity && "animate-scale-in shadow-lg",
+        isActive && "active"
       )}>
         {agentType}
         <ActivityIndicator 
@@ -211,11 +212,13 @@ export function AgentActivityPulse({
       
       {showActivity && (
         <div className={cn(
-          "absolute -top-1 -right-1 w-3 h-3 rounded-full animate-ping",
-          agentType === "Gemini" && "bg-blue-400",
-          agentType === "Codex" && "bg-green-400", 
-          agentType === "Claude" && "bg-orange-400"
-        )} />
+          "absolute -top-1 -right-1 w-3 h-3 rounded-full",
+          agentType === "Gemini" && "bg-blue-400 shadow-blue-400/50",
+          agentType === "Codex" && "bg-green-400 shadow-green-400/50", 
+          agentType === "Claude" && "bg-orange-400 shadow-orange-400/50"
+        )} style={{
+          animation: "agentRipple 2s infinite"
+        }} />
       )}
     </div>
   );

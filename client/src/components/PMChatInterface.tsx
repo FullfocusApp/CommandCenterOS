@@ -216,10 +216,10 @@ export function PMChatInterface({ expanded = false, onToggleExpanded, selectedTa
   }, [messages, isTyping]);
 
   return (
-    <div className="h-full bg-background border-t border-border flex flex-col">
+    <div className="h-full glass-effect border-t border-border/50 flex flex-col backdrop-blur-xl">
       {/* Header - Only show when expanded */}
       {expanded && (
-        <div className="p-3 border-b border-border bg-card">
+        <div className="p-4 border-b border-border/50 bg-premium-gradient-subtle">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="w-6 h-6 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center">
