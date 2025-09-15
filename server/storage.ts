@@ -6,7 +6,8 @@ import {
   type AgentStatus,
   type QualityMetrics,
   type TaskStatus,
-  type AgentType
+  type AgentType,
+  type AutoMergeConfig
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -29,6 +30,10 @@ export interface IStorage {
   // Quality Metrics
   getQualityMetrics(taskId: string): Promise<QualityMetrics | undefined>;
   updateQualityMetrics(taskId: string, metrics: QualityMetrics): Promise<QualityMetrics>;
+  
+  // Auto-merge Configuration
+  getAutoMergeConfig(): Promise<AutoMergeConfig>;
+  updateAutoMergeConfig(config: Partial<AutoMergeConfig>): Promise<AutoMergeConfig>;
 }
 
 export class MemStorage implements IStorage {
@@ -36,148 +41,163 @@ export class MemStorage implements IStorage {
   private chatMessages: Map<string, ChatMessage>;
   private agentStatuses: Map<AgentType, AgentStatus>;
   private qualityMetrics: Map<string, QualityMetrics>;
+  private autoMergeConfig: AutoMergeConfig;
 
   constructor() {
     this.tasks = new Map();
     this.chatMessages = new Map();
     this.agentStatuses = new Map();
     this.qualityMetrics = new Map();
+    this.autoMergeConfig = {
+      autoMergeThreshold: 85,
+      humanReviewThreshold: 70,
+      maxAutoRetries: 2,
+    };
     
-    // Initialize with sample data
-    this.initializeSampleData();
+    // Initialize with sample data for DockDirect AgentBoard
+    this.initializeDockDirectData();
   }
 
-  private initializeSampleData() {
+  private initializeDockDirectData() {
     const now = new Date();
     
-    // Sample tasks
+    // Sample tasks demonstrating the multi-agent workflow
     const tasks: Task[] = [
       {
-        id: "T-001",
+        id: "DD-001",
         title: "ShipperCard UI Polish",
-        description: "Rounded corners, improved spacing, accessibility fixes suggested by Claude.",
+        description: "Enhance the shipper card component with improved accessibility and visual hierarchy.",
         agents: ["Gemini", "Codex", "Claude"],
-        branch: "agent/codex/T-001/shippercard",
-        pr: "https://github.com/you/dockdirect/pull/123",
-        execQuality: 82,
+        branch: "feature/shipper-card-polish",
+        pr: "https://github.com/dockdirect/main/pull/123",
+        execQuality: 87,
         status: "pending_review",
         visuals: {
-          before: "/images/shipper_before.png",
-          after: "/images/shipper_after.png",
+          before: "/api/placeholder/shipper-before.png",
+          after: "/api/placeholder/shipper-after.png",
         },
-        notes: "Rounded corners, improved spacing, accessibility fixes suggested by Claude. Enhanced visual hierarchy and better contrast ratios for improved user experience.",
-        createdAt: new Date(now.getTime() - 2 * 60 * 1000),
+        notes: "Gemini analyzed user flows, Codex implemented rounded corners and improved spacing, Claude reviewed for accessibility compliance. Ready for human review.",
+        createdAt: new Date(now.getTime() - 15 * 60 * 1000),
         updatedAt: new Date(now.getTime() - 2 * 60 * 1000),
       },
       {
-        id: "T-002",
-        title: "Sidebar Spacing & Hierarchy",
-        description: "Auto-merged: small CSS/Tailwind token updates.",
-        agents: ["Gemini", "Codex"],
-        branch: "agent/codex/T-002/sidebar-polish",
-        pr: "https://github.com/you/dockdirect/pull/124",
-        execQuality: 90,
+        id: "DD-002",
+        title: "Navigation Spacing Fix",
+        description: "Small CSS adjustments to navigation component spacing.",
+        agents: ["Codex"],
+        branch: "hotfix/nav-spacing",
+        pr: "https://github.com/dockdirect/main/pull/124",
+        execQuality: 92,
         status: "auto_merged",
         visuals: {
-          before: "/images/sidebar_before.png",
-          after: "/images/sidebar_after.png",
+          before: "/api/placeholder/nav-before.png",
+          after: "/api/placeholder/nav-after.png",
         },
-        notes: "Auto-merged: small CSS/Tailwind token updates.",
-        createdAt: new Date(now.getTime() - 5 * 60 * 1000),
-        updatedAt: new Date(now.getTime() - 5 * 60 * 1000),
+        notes: "Auto-merged: Simple CSS spacing fix. All tests passed, visual regression checks clear.",
+        createdAt: new Date(now.getTime() - 45 * 60 * 1000),
+        updatedAt: new Date(now.getTime() - 30 * 60 * 1000),
       },
       {
-        id: "T-003",
-        title: "Payment Flow Optimization",
-        description: "Optimizing the payment flow for better user experience.",
-        agents: ["Gemini", "Codex", "Claude"],
-        branch: "agent/codex/T-003/payment-flow",
-        execQuality: 0,
-        status: "in_progress",
-        visuals: {},
-        notes: "Analyzing user flow patterns and drafting optimization patches.",
-        createdAt: new Date(now.getTime() - 8 * 60 * 1000),
-        updatedAt: new Date(now.getTime() - 1 * 60 * 1000),
-      },
-      {
-        id: "T-004",
-        title: "Database Migration Script",
-        description: "Database migration requires review for security implications.",
+        id: "DD-003",
+        title: "Payment Integration Security Review",
+        description: "Security review and hardening of payment flow integration.",
         agents: ["Claude"],
-        branch: "agent/claude/T-004/db-migration",
-        execQuality: 65,
+        branch: "security/payment-hardening",
+        execQuality: 78,
         status: "changes_requested",
         visuals: {},
-        notes: "Security review required before proceeding with database changes.",
-        createdAt: new Date(now.getTime() - 15 * 60 * 1000),
-        updatedAt: new Date(now.getTime() - 15 * 60 * 1000),
+        notes: "Claude identified potential security vulnerabilities in payment validation. Requires additional review before proceeding.",
+        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+        updatedAt: new Date(now.getTime() - 10 * 60 * 1000),
+      },
+      {
+        id: "DD-004",
+        title: "Dashboard Performance Optimization",
+        description: "Optimize dashboard rendering and data loading performance.",
+        agents: ["Gemini", "Codex", "Claude"],
+        branch: "perf/dashboard-optimization",
+        execQuality: 65,
+        status: "in_progress",
+        visuals: {},
+        notes: "Gemini analyzing performance bottlenecks, Codex implementing lazy loading, Claude will review implementation quality.",
+        createdAt: new Date(now.getTime() - 30 * 60 * 1000),
+        updatedAt: new Date(now.getTime() - 1 * 60 * 1000),
       },
     ];
 
     tasks.forEach(task => this.tasks.set(task.id, task));
 
-    // Sample chat messages
+    // Initial chat messages showing PM coordination
     const messages: ChatMessage[] = [
       {
         id: randomUUID(),
         from: "pm",
-        text: "I applied a ShipperCard polish. ExecQuality 82%. The main improvements include rounded corners, better spacing, and enhanced accessibility. Want me to ship this?",
+        text: "Welcome to DockDirect AgentBoard! I'm your PM agent. I coordinate Gemini (context analysis), Codex (code generation), and Claude (code review) to handle your development tasks.",
+        timestamp: new Date(now.getTime() - 30 * 60 * 1000),
+      },
+      {
+        id: randomUUID(),
+        from: "pm",
+        text: "I've completed the ShipperCard UI polish (DD-001). ExecQuality: 87%. Gemini analyzed user flows, Codex implemented the changes, and Claude reviewed for accessibility. Ready for your approval!",
         timestamp: new Date(now.getTime() - 2 * 60 * 1000),
-        taskId: "T-001",
-      },
-      {
-        id: randomUUID(),
-        from: "user",
-        text: "Let me review the visuals first",
-        timestamp: new Date(now.getTime() - 1 * 60 * 1000),
+        taskId: "DD-001",
       },
       {
         id: randomUUID(),
         from: "pm",
-        text: "Perfect! I've prepared the before/after comparison in the task details. The changes show improved visual hierarchy and better contrast ratios. Review when you're ready.",
-        timestamp: new Date(now.getTime() - 30 * 1000),
+        text: "Navigation spacing fix (DD-002) was auto-merged with 92% quality score. Small, safe change that passed all automated checks.",
+        timestamp: new Date(now.getTime() - 30 * 60 * 1000),
+        taskId: "DD-002",
       },
       {
         id: randomUUID(),
         from: "pm",
-        text: "Also started work on the Payment Flow Optimization: Gemini is analyzing user flow patterns, Codex is drafting optimization patches, and Claude is reviewing security implications.",
-        timestamp: new Date(now.getTime() - 10 * 1000),
+        text: "Payment security review (DD-003) needs attention. Claude flagged some security concerns. I'll need your guidance on how to proceed.",
+        timestamp: new Date(now.getTime() - 10 * 60 * 1000),
+        taskId: "DD-003",
       },
     ];
 
     messages.forEach(message => this.chatMessages.set(message.id, message));
 
-    // Agent statuses
+    // Agent statuses showing coordination
     const agentStatuses: AgentStatus[] = [
       {
         type: "Gemini",
         status: "active",
-        currentTask: "T-003",
+        currentTask: "DD-004",
         lastActivity: new Date(now.getTime() - 1 * 60 * 1000),
       },
       {
         type: "Codex",
-        status: "active",
-        currentTask: "T-003",
+        status: "active", 
+        currentTask: "DD-004",
         lastActivity: new Date(now.getTime() - 1 * 60 * 1000),
       },
       {
         type: "Claude",
-        status: "active",
-        currentTask: "T-003",
-        lastActivity: new Date(now.getTime() - 1 * 60 * 1000),
+        status: "idle",
+        lastActivity: new Date(now.getTime() - 10 * 60 * 1000),
       },
     ];
 
     agentStatuses.forEach(status => this.agentStatuses.set(status.type, status));
 
-    // Quality metrics
-    this.qualityMetrics.set("T-001", {
+    // Quality metrics for demonstration
+    this.qualityMetrics.set("DD-001", {
       tests: 95,
       visual: 88,
-      performance: 75,
+      performance: 82,
       security: 90,
-      ux: 72,
+      ux: 85,
+    });
+
+    this.qualityMetrics.set("DD-002", {
+      tests: 100,
+      visual: 95,
+      performance: 90,
+      security: 85,
+      ux: 92,
     });
   }
 
@@ -258,6 +278,15 @@ export class MemStorage implements IStorage {
   async updateQualityMetrics(taskId: string, metrics: QualityMetrics): Promise<QualityMetrics> {
     this.qualityMetrics.set(taskId, metrics);
     return metrics;
+  }
+
+  async getAutoMergeConfig(): Promise<AutoMergeConfig> {
+    return this.autoMergeConfig;
+  }
+
+  async updateAutoMergeConfig(config: Partial<AutoMergeConfig>): Promise<AutoMergeConfig> {
+    this.autoMergeConfig = { ...this.autoMergeConfig, ...config };
+    return this.autoMergeConfig;
   }
 }
 

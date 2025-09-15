@@ -1,8 +1,10 @@
 import { z } from "zod";
 
+// Agent types for the multi-agent system
 export const agentTypes = ["Gemini", "Codex", "Claude"] as const;
 export type AgentType = typeof agentTypes[number];
 
+// Task statuses following your auto-merge workflow
 export const taskStatuses = [
   "pending_review",
   "auto_merged", 
@@ -12,6 +14,7 @@ export const taskStatuses = [
 ] as const;
 export type TaskStatus = typeof taskStatuses[number];
 
+// Core task schema for project management
 export const taskSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -35,6 +38,7 @@ export const insertTaskSchema = taskSchema.omit({
   updatedAt: true,
 });
 
+// Chat messages for PM interface
 export const chatMessageSchema = z.object({
   id: z.string(),
   from: z.enum(["pm", "user"]),
@@ -47,6 +51,7 @@ export const insertChatMessageSchema = chatMessageSchema.omit({
   timestamp: true,
 });
 
+// Quality metrics breakdown (your execution quality system)
 export const qualityMetricsSchema = z.object({
   tests: z.number().min(0).max(100),
   visual: z.number().min(0).max(100),
@@ -55,6 +60,7 @@ export const qualityMetricsSchema = z.object({
   ux: z.number().min(0).max(100),
 });
 
+// Agent status for coordination display
 export const agentStatusSchema = z.object({
   type: z.enum(agentTypes),
   status: z.enum(["active", "idle", "busy"]),
@@ -62,9 +68,18 @@ export const agentStatusSchema = z.object({
   lastActivity: z.date(),
 });
 
+// Auto-merge configuration (your threshold system)
+export const autoMergeConfigSchema = z.object({
+  autoMergeThreshold: z.number().min(0).max(100).default(85),
+  humanReviewThreshold: z.number().min(0).max(100).default(70),
+  maxAutoRetries: z.number().min(1).max(5).default(2),
+});
+
+// Export types
 export type Task = z.infer<typeof taskSchema>;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type QualityMetrics = z.infer<typeof qualityMetricsSchema>;
 export type AgentStatus = z.infer<typeof agentStatusSchema>;
+export type AutoMergeConfig = z.infer<typeof autoMergeConfigSchema>;
