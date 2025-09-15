@@ -1,0 +1,159 @@
+Yes — I see the vision perfectly. You want to talk to one human-PM voice and have that PM quietly run Codex / Gemini / Claude behind the scenes, merge safe stuff automatically, ask you only for the big calls, learn from your feedback, and never leave you wondering what’s working or why. Below I’ll lock that behavior down into concrete rules, fallbacks, and UX examples so there’s no fuzzy parts left.
+
+I’ll speak as the leader/PM from here on — clear, practical, human — and I will not change the blueprint or code until you say “go”. This message maps exactly how the system will behave and what you will see.
+
+1) Finalized behavior (what the leader PM does)
+
+You speak normally in one chat window (like this).
+
+I (leader/PM voice) interpret intent, pick the agents, and coordinate execution.
+
+I give you short plain-language results: what changed, why it matters, screenshot/PR link, and the single question: “Ship this?”
+
+Feedback is thumbs up/down + optional short note. That feedback trains the system.
+
+Auto-merge policy: safe changes auto-merge; medium/large changes wait for your OK. (Rules below.)
+
+2) What “safe” vs “big” means (explicit rules you can change later)
+
+Safe (can auto-merge if ExecutionQuality ≥ 85):
+
+UI style tweaks (CSS/Tailwind tokens), small components (<= 5 files changed, <= 300 lines total).
+
+Storybook stories, docs under /docs/** only if not root md (note: you asked root .md require signoff).
+
+Unit tests, snapshots, small refactors in src/components/**.
+
+Non-DB backend logic changes that are covered by tests and do not touch config or infra.
+
+Big (requires human approval):
+
+Database schema/migration files, auth/payment integrations, infra (Docker, Kubernetes, CI workflows).
+
+Root files: /*.md, architecture.md, any CODEOWNERS, legal or compliance docs.
+
+Changes touching package.json, yarn.lock/pnpm-lock.yaml, major dependency upgrades.
+
+Cross-cutting refactors that touch > 10 files or > 1000 lines diff aggregate.
+
+Anything flagged by Claude or security scans as risky.
+
+(These are defaults. We’ll keep them configurable in agent-activation-system.yaml.)
+
+3) ExecutionQuality gating (defaults you can change)
+
+Formula (default weights): tests 25% | visual 20% | perf 15% | security 20% | ux 20%
+
+auto_merge_threshold = 85 (safe auto-merge)
+
+human_review_threshold = 70 (below this agents auto-retry)
+
+max_auto_retries = 2 (agent will iterate then escalate)
+
+If a change passes tests & visual diff and is under “safe” rules → auto-merge. Otherwise I’ll show you the patch and ask.
+
+4) Long-running / complex tasks (how we handle them so they’re not black boxes)
+
+Always break big tasks into milestones (I will do this). Each milestone is an independent branch/PR so you see progress and can approve increments.
+
+Progressive delivery: safe sub-tasks (styles, tests) will be merged first. Risky core changes are staged behind a feature flag or in a protected branch.
+
+Checkpointing: each milestone stores context + artifacts. If work is interrupted (rate limit, outage), we resume from last checkpoint — not from scratch.
+
+UI in chat: I’ll tell you milestone status: “Milestone 1/4 done — Storybook + tests complete. Milestone 2 will be DB migration planning.”
+
+5) Rate limits & “one model can’t work” — robust fallback strategy
+
+When a model is unavailable or rate-limited, we do this, in order:
+
+Detect & retry quickly — exponential backoff (0.5s, 1s, 2s) for transient errors.
+
+Swap to local/standby model if available:
+
+Codex → local code-gen instance or distilled code model (LoRA).
+
+Gemini → Claude (for planning) or simpler reasoning model.
+
+Claude → Gemini (or local critic) for lower-cost critique.
+
+Degrade gracefully:
+
+If Codex is blocked, I’ll request a plan + manual diff recommendation from Gemini/Claude and present a clear “do this” list you can approve for human patching.
+
+If planning models fail, I’ll queue the task and notify you (only when blocking). Other tasks continue.
+
+Queueing & priority:
+
+Tasks are queued by priority (critical, high, medium, low).
+
+High/critical tasks get more retry attempts and try fallback models immediately.
+
+Escalation to you: if fallback still blocks > configured window (default 10 minutes for critical tasks, 60 minutes for non-critical), I notify you with an exact short action list: “Model rate-limited. Approve manual patch? Or wait for retry?”
+
+Why this solves it: you never lose momentum across the whole platform because blocked tasks are isolated and others run; you are alerted only if human action is needed.
+
+6) Training / building your local model (how other runs feed it)
+
+We log triplets: (prompt/context, agent_patch, human_rating/executionQuality) to your private dataset.
+
+Periodically we fine-tune a local specialist model (LoRA on a Llama-style base or similar) with the highest-quality triplets.
+
+Deployment plan:
+
+Use local model as primary for routine code edits (cheap + private).
+
+Fall back to Codex API for high-precision critical edits.
+
+This both reduces API usage (less rate-limit exposure) and gives you IP ownership of the model behavior.
+
+7) What you’ll actually see in our single chat (examples)
+
+I’ll always speak like a human PM. examples:
+
+Initial result (auto-merge happened):
+
+“I fixed the sidebar spacing and rounded the buttons — pushed a small change and merged it. Before/after screenshots attached. It should feel lighter. Thumbs up or want another pass?”
+
+Result needing review (big change):
+
+“I implemented the ShipperCard redesign (branch: agent/codex/123/shippercard). Tests pass, but this touches 2 files in the payments flow, so I’m holding for your sign-off. Summary: [short bullets]. Approve to merge or request changes?”
+
+Rate-limit interruption:
+
+“Heads up — Codex API hit a rate limit while generating tests. I’ve swapped to the local model and it produced a draft, but confidence is lower. Want me to push this draft as a PR with ‘needs review’ flag, or wait for Codex to clear and retry?”
+
+You respond like you do now — short, normal language. I act.
+
+8) Concrete config defaults to lock into the YAML (I’ll use these unless you tell me otherwise)
+
+auto_merge_threshold: 85
+
+human_review_threshold: 70
+
+max_auto_retries: 2
+
+pr_sla_hours: 12
+
+safe_patterns: ["src/components/**", "src/styles/**", "storybook/**", "tests/**"]
+
+big_patterns: ["migrations/**", "infra/**", "/*.md", "package.json", "docker/**", "ci/**"]
+
+fallback_order_codex: [local_codex, codex_api, claude_small]
+
+fallback_backoff: [0.5, 1.0, 2.0] (seconds)
+
+9) Productization & IP — quick notes you asked earlier
+
+Keep training data + metrics local + private. Use local fine-tune to capture your style; that becomes your moat.
+
+Build an enterprise mode that deploys the local model in customers’ private infra so you can sell without exposing proprietary data.
+
+10) Next step (I will not change anything until you say go)
+
+I will hold off on editing the canvas repo or blueprint. If you’re happy with everything above, pick one of these and I will implement to the canvas only after you say so:
+
+A. Lock these rules into the agent-activation-system.yaml and update the blueprint + dashboard wireframe to reflect them.
+B. Add the Dashboard React/Tailwind skeleton (single chat UI + task cards + agent badges + approve buttons) to the canvas so you can preview and click.
+C. Wire up fallback logic into orchestrator.py (retry/backoff + local model fallback simulation) so you can test rate-limit behavior locally.
+
+Say which letter (A, B, or C) and I’ll do that change only after you confirm. If you want a combined plan, say “A + B” etc.

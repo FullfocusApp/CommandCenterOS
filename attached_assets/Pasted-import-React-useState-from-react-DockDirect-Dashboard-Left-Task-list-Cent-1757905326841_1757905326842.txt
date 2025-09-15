@@ -1,0 +1,208 @@
+import React, { useState } from "react";
+
+// DockDirect Dashboard
+// - Left: Task list
+// - Center: Task details + visuals
+// - Right: Chat (PM interface)
+
+export default function DockDirectDashboard() {
+  const [tasks, setTasks] = useState([
+    {
+      id: "T-001",
+      title: "ShipperCard UI polish",
+      agents: ["Gemini", "Codex", "Claude"],
+      branch: "agent/codex/T-001/shippercard",
+      pr: "https://github.com/you/dockdirect/pull/123",
+      execQuality: 82,
+      status: "pending_review",
+      visuals: {
+        before: "/images/shipper_before.png",
+        after: "/images/shipper_after.png",
+      },
+      notes:
+        "Rounded corners, improved spacing, accessibility fixes suggested by Claude.",
+    },
+    {
+      id: "T-002",
+      title: "Sidebar spacing & hierarchy",
+      agents: ["Gemini", "Codex"],
+      branch: "agent/codex/T-002/sidebar-polish",
+      pr: "https://github.com/you/dockdirect/pull/124",
+      execQuality: 90,
+      status: "auto_merged",
+      visuals: {
+        before: "/images/sidebar_before.png",
+        after: "/images/sidebar_after.png",
+      },
+      notes: "Auto-merged: small CSS/Tailwind token updates.",
+    },
+  ]);
+
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [chatMessages, setChatMessages] = useState([
+    {
+      id: 1,
+      from: "pm",
+      text: "I applied a ShipperCard polish. ExecQuality 82. Want me to ship this?",
+    },
+  ]);
+  const [input, setInput] = useState("");
+
+  function rateTask(taskId, thumbsUp) {
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        return {
+          ...t,
+          status: thumbsUp ? "approved" : "changes_requested",
+        };
+      })
+    );
+
+    const msg = thumbsUp
+      ? "Approved. Ship it."
+      : "Requesting changes — please iterate.";
+    setChatMessages((m) => [...m, { id: Date.now(), from: "you", text: msg }]);
+  }
+
+  function sendChat() {
+    if (!input.trim()) return;
+    const newMsg = { id: Date.now(), from: "you", text: input };
+    setChatMessages((m) => [...m, newMsg]);
+
+    // Simulated PM response
+    setTimeout(() => {
+      const pmReply = {
+        id: Date.now() + 1,
+        from: "pm",
+        text:
+          "Got it — I’ll route this to Gemini for context, Codex will draft the patch, Claude will review. I’ll send a preview when ready.",
+      };
+      setChatMessages((m) => [...m, pmReply]);
+    }, 700);
+
+    setInput("");
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 p-6">
+      <div className="max-w-7xl mx-auto grid grid-cols-12 gap-6">
+        {/* Left: Task list */}
+        <aside className="col-span-3 bg-white rounded-2xl p-4 shadow-sm">
+          <h3 className="text-lg font-semibold mb-3">Tasks</h3>
+          <div className="space-y-3">
+            {tasks.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setSelectedTask(t)}
+                className={`w-full text-left p-3 rounded-lg border ${
+                  selectedTask?.id === t.id
+                    ? "bg-blue-50 border-blue-400"
+                    : "bg-slate-50 border-slate-200 hover:border-slate-400"
+                }`}
+              >
+                <div className="font-medium">{t.title}</div>
+                <div className="text-xs text-slate-500">{t.status}</div>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* Center: Task details */}
+        <main className="col-span-5 bg-white rounded-2xl shadow-sm p-4">
+          {selectedTask ? (
+            <div>
+              <h2 className="text-xl font-semibold mb-2">
+                {selectedTask.title}
+              </h2>
+              <p className="text-sm text-slate-600 mb-4">{selectedTask.notes}</p>
+              <div className="flex space-x-4 mb-4">
+                <div className="flex-1">
+                  <p className="text-xs text-slate-500">Before</p>
+                  <img
+                    src={selectedTask.visuals.before}
+                    alt="before"
+                    className="rounded-lg border"
+                  />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs text-slate-500">After</p>
+                  <img
+                    src={selectedTask.visuals.after}
+                    alt="after"
+                    className="rounded-lg border"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <a
+                  href={selectedTask.pr}
+                  target="_blank"
+                  className="text-blue-600 underline text-sm"
+                >
+                  View PR
+                </a>
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => rateTask(selectedTask.id, true)}
+                    className="px-3 py-1 text-sm rounded bg-green-500 text-white"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => rateTask(selectedTask.id, false)}
+                    className="px-3 py-1 text-sm rounded bg-red-500 text-white"
+                  >
+                    Request Changes
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-slate-500 text-sm">
+              Select a task to see details.
+            </p>
+          )}
+        </main>
+
+        {/* Right: Chat */}
+        <section className="col-span-4 bg-white rounded-2xl shadow-sm flex flex-col">
+          <div className="flex-1 p-4 overflow-y-auto space-y-3">
+            {chatMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${
+                  msg.from === "you" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <div
+                  className={`px-3 py-2 rounded-2xl max-w-xs ${
+                    msg.from === "you"
+                      ? "bg-blue-500 text-white"
+                      : "bg-slate-200 text-slate-900"
+                  }`}
+                >
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="p-3 border-t flex space-x-2">
+            <input
+              className="flex-1 border rounded-lg px-3 py-2 text-sm"
+              placeholder="Type a message…"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+            />
+            <button
+              onClick={sendChat}
+              className="px-4 py-2 bg-blue-500 text-white rounded-lg"
+            >
+              Send
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
