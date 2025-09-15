@@ -7,7 +7,9 @@ import {
   type QualityMetrics,
   type TaskStatus,
   type AgentType,
-  type AutoMergeConfig
+  type AutoMergeConfig,
+  type TokenUsage,
+  type AgentActivity
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -160,24 +162,96 @@ export class MemStorage implements IStorage {
 
     messages.forEach(message => this.chatMessages.set(message.id, message));
 
-    // Agent statuses showing coordination
+    // Agent statuses showing coordination with token usage
     const agentStatuses: AgentStatus[] = [
       {
         type: "Gemini",
         status: "active",
         currentTask: "DD-004",
         lastActivity: new Date(now.getTime() - 1 * 60 * 1000),
+        tokenUsage: {
+          inputTokens: 12540,
+          outputTokens: 3210,
+          totalTokens: 15750,
+          costUsd: 0.23,
+        },
+        latencyMs: 850,
+        toolCalls: 8,
+        activity: [
+          {
+            timestamp: new Date(now.getTime() - 2 * 60 * 1000),
+            action: "Analyzed user requirements",
+            taskId: "DD-004",
+            detail: "Broke down performance optimization requirements into actionable steps",
+            tokens: 1240,
+          },
+          {
+            timestamp: new Date(now.getTime() - 15 * 60 * 1000),
+            action: "Context analysis completed",
+            taskId: "DD-001", 
+            detail: "Reviewed existing codebase and identified improvement opportunities",
+            tokens: 2100,
+          },
+        ],
       },
       {
         type: "Codex",
         status: "active", 
         currentTask: "DD-004",
         lastActivity: new Date(now.getTime() - 1 * 60 * 1000),
+        tokenUsage: {
+          inputTokens: 18230,
+          outputTokens: 5420,
+          totalTokens: 23650,
+          costUsd: 0.47,
+        },
+        latencyMs: 1200,
+        toolCalls: 12,
+        activity: [
+          {
+            timestamp: new Date(now.getTime() - 3 * 60 * 1000),
+            action: "Generated optimization code",
+            taskId: "DD-004",
+            detail: "Implemented lazy loading and memoization patterns",
+            tokens: 3200,
+          },
+          {
+            timestamp: new Date(now.getTime() - 20 * 60 * 1000),
+            action: "UI component updates",
+            taskId: "DD-001",
+            detail: "Added rounded corners and improved spacing to ShipperCard",
+            tokens: 1800,
+          },
+        ],
       },
       {
         type: "Claude",
         status: "idle",
         lastActivity: new Date(now.getTime() - 10 * 60 * 1000),
+        tokenUsage: {
+          inputTokens: 8940,
+          outputTokens: 2130,
+          totalTokens: 11070,
+          costUsd: 0.18,
+        },
+        latencyMs: 650,
+        toolCalls: 5,
+        activity: [
+          {
+            timestamp: new Date(now.getTime() - 10 * 60 * 1000),
+            action: "Security review completed",
+            taskId: "DD-003",
+            detail: "Identified potential vulnerabilities in payment validation logic",
+            tokens: 2130,
+          },
+          {
+            timestamp: new Date(now.getTime() - 25 * 60 * 1000),
+            action: "Code review",
+            taskId: "DD-001",
+            detail: "Reviewed accessibility compliance and provided improvement suggestions",
+            tokens: 1650,
+          },
+        ],
       },
     ];
 

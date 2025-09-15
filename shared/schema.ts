@@ -60,12 +60,33 @@ export const qualityMetricsSchema = z.object({
   ux: z.number().min(0).max(100),
 });
 
+// Token usage tracking for agents
+export const tokenUsageSchema = z.object({
+  inputTokens: z.number().default(0),
+  outputTokens: z.number().default(0),
+  totalTokens: z.number().default(0),
+  costUsd: z.number().default(0),
+});
+
+// Agent activity tracking
+export const agentActivitySchema = z.object({
+  timestamp: z.date(),
+  action: z.string(),
+  taskId: z.string().optional(),
+  detail: z.string(),
+  tokens: z.number().optional(),
+});
+
 // Agent status for coordination display
 export const agentStatusSchema = z.object({
   type: z.enum(agentTypes),
   status: z.enum(["active", "idle", "busy"]),
   currentTask: z.string().optional(),
   lastActivity: z.date(),
+  tokenUsage: tokenUsageSchema.optional(),
+  latencyMs: z.number().optional(),
+  toolCalls: z.number().default(0),
+  activity: z.array(agentActivitySchema).default([]),
 });
 
 // Auto-merge configuration (your threshold system)
@@ -81,5 +102,7 @@ export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type QualityMetrics = z.infer<typeof qualityMetricsSchema>;
+export type TokenUsage = z.infer<typeof tokenUsageSchema>;
+export type AgentActivity = z.infer<typeof agentActivitySchema>;
 export type AgentStatus = z.infer<typeof agentStatusSchema>;
 export type AutoMergeConfig = z.infer<typeof autoMergeConfigSchema>;

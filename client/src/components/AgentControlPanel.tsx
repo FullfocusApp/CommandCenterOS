@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bot, Clock, Cpu, Zap } from "lucide-react";
+import { Bot, Clock, Cpu, Zap, DollarSign, Activity, BarChart3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import type { AgentStatus, Task } from "@shared/schema";
 
 export function AgentControlPanel() {
@@ -49,139 +51,236 @@ export function AgentControlPanel() {
     return `${days}d ago`;
   };
 
+  const getTotalCost = () => {
+    return agents.reduce((total, agent) => total + (agent.tokenUsage?.costUsd || 0), 0);
+  };
+
+  const getTotalTokens = () => {
+    return agents.reduce((total, agent) => total + (agent.tokenUsage?.totalTokens || 0), 0);
+  };
+
   return (
-    <div className="p-6 bg-[#0e1116]">
+    <div className="p-6 bg-background h-full overflow-auto">
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-gray-100 mb-2">Agent Control Panel</h2>
-        <p className="text-sm text-gray-400">Monitor and coordinate your AI agents in real-time</p>
+        <h2 className="text-2xl font-semibold text-foreground mb-2">Agent Control Panel</h2>
+        <p className="text-muted-foreground">Monitor and coordinate your AI agents in real-time</p>
       </div>
 
+      {/* Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center">
+              <DollarSign className="h-4 w-4 mr-2" />
+              Total Cost (Today)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">${getTotalCost().toFixed(2)}</div>
+            <p className="text-xs text-muted-foreground mt-1">Across all agents</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Total Tokens
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{getTotalTokens().toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground mt-1">Input + Output tokens</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center">
+              <Activity className="h-4 w-4 mr-2" />
+              Active Agents
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">
+              {agents.filter(a => a.status === "active").length}/{agents.length}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Currently working</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Agent Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {agents.map((agent) => {
           const currentTask = getAgentCurrentTask(agent);
           return (
-            <div
-              key={agent.type}
-              className="bg-[#161b22] border border-gray-800 rounded-lg p-6 hover:border-gray-700 transition-colors"
-            >
-              {/* Agent Header */}
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <div className={`w-10 h-10 ${getAgentColor(agent.type)} rounded-lg flex items-center justify-center`}>
-                    <Bot className="h-5 w-5 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-100">{agent.type}</h3>
-                    <p className="text-xs text-gray-400">{getAgentRole(agent.type)}</p>
-                  </div>
-                </div>
-                <Badge 
-                  variant={agent.status === "active" ? "default" : "secondary"}
-                  className={`${
-                    agent.status === "active" 
-                      ? "bg-green-500/20 text-green-400 border-green-500/30" 
-                      : agent.status === "busy"
-                      ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/30"
-                      : "bg-gray-500/20 text-gray-400 border-gray-500/30"
-                  }`}
-                >
-                  {agent.status}
-                </Badge>
-              </div>
-
-              {/* Current Task */}
-              {currentTask ? (
-                <div className="mb-4 p-3 bg-[#0e1116] rounded-md border border-gray-800">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Cpu className="h-4 w-4 text-blue-400" />
-                    <span className="text-sm font-medium text-gray-200">Current Task</span>
-                  </div>
-                  <p className="text-sm text-gray-300 mb-2">{currentTask.title}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-400">{currentTask.id}</span>
-                    <div className="flex items-center space-x-1">
-                      <span className="text-xs text-gray-400">Quality:</span>
-                      <span className="text-xs font-medium text-gray-200">
-                        {currentTask.execQuality}%
-                      </span>
+            <Card key={agent.type} className="bg-card border border-border">
+              <CardHeader className="pb-4">
+                {/* Agent Header */}
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-10 h-10 ${getAgentColor(agent.type)} rounded-lg flex items-center justify-center`}>
+                      <Bot className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground">{agent.type}</h3>
+                      <p className="text-xs text-muted-foreground">{getAgentRole(agent.type)}</p>
                     </div>
                   </div>
-                  <Progress 
-                    value={currentTask.execQuality} 
-                    className="h-1 mt-2"
-                  />
+                  <Badge 
+                    variant={agent.status === "active" ? "default" : "secondary"}
+                    className={`${
+                      agent.status === "active" 
+                        ? "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400" 
+                        : agent.status === "busy"
+                        ? "bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-400"
+                        : "bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                    }`}
+                  >
+                    {agent.status}
+                  </Badge>
                 </div>
-              ) : (
-                <div className="mb-4 p-3 bg-[#0e1116] rounded-md border border-gray-800">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Clock className="h-4 w-4 text-gray-500" />
-                    <span className="text-sm text-gray-400">No active task</span>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {/* Token Usage */}
+                {agent.tokenUsage && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Token Usage</span>
+                      <span className="text-sm font-medium text-foreground">
+                        ${agent.tokenUsage.costUsd.toFixed(3)}
+                      </span>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="bg-muted/50 rounded p-2">
+                        <div className="text-muted-foreground">Input</div>
+                        <div className="font-medium text-foreground">{agent.tokenUsage.inputTokens.toLocaleString()}</div>
+                      </div>
+                      <div className="bg-muted/50 rounded p-2">
+                        <div className="text-muted-foreground">Output</div>
+                        <div className="font-medium text-foreground">{agent.tokenUsage.outputTokens.toLocaleString()}</div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Daily Usage</span>
+                        <span className="text-foreground">{agent.tokenUsage.totalTokens.toLocaleString()} / 50,000</span>
+                      </div>
+                      <Progress 
+                        value={(agent.tokenUsage.totalTokens / 50000) * 100} 
+                        className="h-2"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <Separator />
+
+                {/* Current Task */}
+                {currentTask ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <Cpu className="h-4 w-4 text-blue-500" />
+                      <span className="text-sm font-medium text-foreground">Current Task</span>
+                    </div>
+                    <div className="bg-muted/30 rounded-lg p-3">
+                      <p className="text-sm text-foreground font-medium">{currentTask.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{currentTask.id}</p>
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-xs text-muted-foreground">Quality Score</span>
+                        <span className="text-xs font-medium text-foreground">
+                          {currentTask.execQuality}%
+                        </span>
+                      </div>
+                      <Progress 
+                        value={currentTask.execQuality} 
+                        className="h-1.5 mt-1"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <Clock className="h-4 w-4 text-gray-400" />
+                      <span className="text-sm text-muted-foreground">No active task</span>
+                    </div>
+                  </div>
+                )}
+
+                <Separator />
+
+                {/* Performance Stats */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">Avg Latency</span>
+                    <span className="text-xs text-foreground">{agent.latencyMs || 0}ms</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">Tool Calls</span>
+                    <span className="text-xs text-foreground">{agent.toolCalls}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">Last Activity</span>
+                    <span className="text-xs text-foreground">{formatLastActivity(agent.lastActivity)}</span>
                   </div>
                 </div>
-              )}
 
-              {/* Agent Stats */}
-              <div className="space-y-3 mb-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-400">Last Activity</span>
-                  <span className="text-xs text-gray-300">{formatLastActivity(agent.lastActivity)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-400">Tasks Completed Today</span>
-                  <span className="text-xs text-gray-300">3</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-400">Avg Quality Score</span>
-                  <span className="text-xs text-gray-300">87%</span>
-                </div>
-              </div>
+                <Separator />
 
-              {/* Agent Actions */}
-              <div className="flex space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 bg-[#0e1116] border-gray-700 text-gray-300 hover:bg-[#1c2128]"
-                  disabled={agent.status === "busy"}
-                >
-                  <Zap className="h-3 w-3 mr-1" />
-                  {agent.status === "active" ? "Pause" : "Activate"}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="bg-[#0e1116] border-gray-700 text-gray-300 hover:bg-[#1c2128]"
-                >
-                  ⚙️
-                </Button>
-              </div>
-            </div>
+                {/* Recent Activity */}
+                <div className="space-y-2">
+                  <span className="text-sm font-medium text-foreground">Recent Activity</span>
+                  <div className="space-y-2 max-h-32 overflow-y-auto">
+                    {agent.activity && agent.activity.length > 0 ? (
+                      agent.activity.slice(0, 3).map((activity, idx) => (
+                        <div key={idx} className="text-xs space-y-1">
+                          <div className="flex justify-between items-start">
+                            <span className="text-foreground font-medium">{activity.action}</span>
+                            <span className="text-muted-foreground">{formatLastActivity(activity.timestamp)}</span>
+                          </div>
+                          <p className="text-muted-foreground">{activity.detail}</p>
+                          {activity.tokens && (
+                            <div className="flex items-center space-x-1">
+                              <Badge variant="outline" className="text-xs px-1 py-0">
+                                {activity.tokens} tokens
+                              </Badge>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No recent activity</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Agent Actions */}
+                <div className="flex space-x-2 pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    disabled={agent.status === "busy"}
+                  >
+                    <Zap className="h-3 w-3 mr-1" />
+                    {agent.status === "active" ? "Pause" : "Activate"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="px-2"
+                  >
+                    ⚙️
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           );
         })}
-      </div>
-
-      {/* Coordination Timeline */}
-      <div className="mt-8">
-        <h3 className="text-lg font-semibold text-gray-100 mb-4">Recent Coordination</h3>
-        <div className="bg-[#161b22] border border-gray-800 rounded-lg p-4">
-          <div className="space-y-3">
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-              <span className="text-sm text-gray-300">Gemini analyzed user requirements for DD-004</span>
-              <span className="text-xs text-gray-500">2m ago</span>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span className="text-sm text-gray-300">Codex generated performance optimization patches</span>
-              <span className="text-xs text-gray-500">5m ago</span>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-              <span className="text-sm text-gray-300">Claude completed security review for DD-003</span>
-              <span className="text-xs text-gray-500">8m ago</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
