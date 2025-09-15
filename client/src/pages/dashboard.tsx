@@ -16,23 +16,28 @@ import {
   Sun,
   Moon,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
+  Layers3,
+  Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import { useTheme } from "next-themes";
 import { TaskSidebar } from "@/components/TaskSidebar";
 import { TaskDetailView } from "@/components/TaskDetailView";
 import { PMChatInterface } from "@/components/PMChatInterface";
 import { TodayView } from "@/components/TodayView";
+import { PriorityLanes } from "@/components/PriorityLanes";
 import type { Task, AgentStatus } from "@shared/schema";
 
 export default function Dashboard() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [activeView, setActiveView] = useState("today");
   const [chatExpanded, setChatExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const { theme, setTheme } = useTheme();
 
   const { data: agents = [] } = useQuery<AgentStatus[]>({
@@ -155,6 +160,13 @@ export default function Dashboard() {
                   Today
                 </TabsTrigger>
                 <TabsTrigger 
+                  value="priority" 
+                  className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-none border-r border-border px-6"
+                >
+                  <Layers3 className="h-4 w-4 mr-2" />
+                  Priority Lanes
+                </TabsTrigger>
+                <TabsTrigger 
                   value="tasks" 
                   className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-none border-r border-border px-6"
                 >
@@ -182,6 +194,28 @@ export default function Dashboard() {
             <div className="flex-1 bg-background overflow-hidden">
               <TabsContent value="today" className="m-0 h-full">
                 <TodayView onTaskSelect={handleTaskSelect} />
+              </TabsContent>
+              
+              <TabsContent value="priority" className="m-0 h-full">
+                <div className="h-full flex flex-col">
+                  {/* Search Bar for Priority Lanes */}
+                  <div className="p-4 border-b border-border bg-card">
+                    <div className="relative max-w-md">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input
+                        type="text"
+                        placeholder="Search tasks across all priorities..."
+                        className="pl-10"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        data-testid="priority-search"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <PriorityLanes onTaskSelect={handleTaskSelect} searchQuery={searchQuery} />
+                  </div>
+                </div>
               </TabsContent>
               
               <TabsContent value="tasks" className="m-0 h-full">
