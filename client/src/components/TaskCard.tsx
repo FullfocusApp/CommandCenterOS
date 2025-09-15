@@ -18,9 +18,10 @@ interface TaskCardProps {
   task: Task;
   onClick: (task: Task) => void;
   isDragging?: boolean;
+  isMobile?: boolean;
 }
 
-export function TaskCard({ task, onClick, isDragging = false }: TaskCardProps) {
+export function TaskCard({ task, onClick, isDragging = false, isMobile = false }: TaskCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   
   const {
@@ -30,7 +31,10 @@ export function TaskCard({ task, onClick, isDragging = false }: TaskCardProps) {
     transform,
     transition,
     isDragging: isSortableDragging,
-  } = useSortable({ id: task.id });
+  } = useSortable({ 
+    id: task.id,
+    disabled: isMobile // Disable dragging on mobile to prevent conflicts
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),

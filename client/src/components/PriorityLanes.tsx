@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   DndContext, 
@@ -35,6 +35,7 @@ import type { Task, TaskPriority } from "@shared/schema";
 interface PriorityLanesProps {
   onTaskSelect: (task: Task) => void;
   searchQuery?: string;
+  isMobile?: boolean;
 }
 
 const PRIORITIES: { 
@@ -42,7 +43,7 @@ const PRIORITIES: {
   label: string; 
   color: string;
   bgColor: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   description: string;
 }[] = [
   {
@@ -86,15 +87,16 @@ interface DroppableLaneProps {
     label: string;
     color: string;
     bgColor: string;
-    icon: React.ReactNode;
+    icon: ReactNode;
     description: string;
   };
   tasks: Task[];
   onTaskSelect: (task: Task) => void;
   activeTask: Task | null;
+  isMobile?: boolean;
 }
 
-function DroppableLane({ priority, tasks, onTaskSelect, activeTask }: DroppableLaneProps) {
+function DroppableLane({ priority, tasks, onTaskSelect, activeTask, isMobile = false }: DroppableLaneProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: priority.key,
   });
@@ -107,34 +109,34 @@ function DroppableLane({ priority, tasks, onTaskSelect, activeTask }: DroppableL
     <div
       ref={setNodeRef}
       className={`
-        min-h-96 rounded-xl border-2 border-dashed transition-all duration-200
+        min-h-80 md:min-h-96 rounded-xl border-2 border-dashed transition-all duration-200
         ${priority.bgColor}
         ${isOver 
-          ? 'border-blue-400 dark:border-blue-400 bg-blue-50/80 dark:bg-blue-900/40 scale-105 shadow-lg' 
+          ? 'border-blue-400 dark:border-blue-400 bg-blue-50/80 dark:bg-blue-900/40 md:scale-105 shadow-lg' 
           : ''
         }
       `}
       data-testid={`priority-lane-${priority.key}`}
     >
-      {/* Lane Header */}
-      <div className="p-4 border-b border-border/50">
+      {/* Lane Header - Mobile Optimized */}
+      <div className="p-3 md:p-4 border-b border-border/50">
         <div className="flex items-center justify-between mb-2">
           <div className={`flex items-center space-x-2 ${priority.color}`}>
             {priority.icon}
-            <h3 className="font-semibold">{priority.label}</h3>
+            <h3 className="font-semibold text-sm md:text-base">{priority.label}</h3>
           </div>
           <div className="flex items-center space-x-2">
-            <Badge variant="secondary" className="text-xs" data-testid={`task-count-${priority.key}`}>
+            <Badge variant="secondary" className="text-xs px-2 py-1" data-testid={`task-count-${priority.key}`}>
               {tasks.length}
             </Badge>
             {overdueTasks > 0 && (
-              <Badge variant="destructive" className="text-xs" data-testid={`overdue-count-${priority.key}`}>
+              <Badge variant="destructive" className="text-xs px-2 py-1" data-testid={`overdue-count-${priority.key}`}>
                 {overdueTasks} overdue
               </Badge>
             )}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground hidden md:block">
           {priority.description}
         </p>
         {isOver && (
@@ -144,29 +146,31 @@ function DroppableLane({ priority, tasks, onTaskSelect, activeTask }: DroppableL
         )}
       </div>
 
-      {/* Task Cards */}
-      <div className="p-4">
+      {/* Task Cards - Mobile Optimized */}
+      <div className="p-3 md:p-4">
         <SortableContext 
           items={tasks.map(task => task.id)} 
           strategy={verticalListSortingStrategy}
         >
-          <div className="space-y-3">
+          <div className="space-y-2 md:space-y-3">
             {tasks.map((task) => (
               <TaskCard
                 key={task.id}
                 task={task}
                 onClick={onTaskSelect}
                 isDragging={activeTask?.id === task.id}
+                isMobile={isMobile}
               />
             ))}
             
             {tasks.length === 0 && (
-              <div className="text-center py-8 text-muted-foreground">
-                <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-muted flex items-center justify-center">
+              <div className="text-center py-6 md:py-8 text-muted-foreground">
+                <div className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 rounded-full bg-muted flex items-center justify-center">
                   {priority.icon}
                 </div>
                 <p className="text-sm">No {priority.label.toLowerCase()} tasks</p>
-                <p className="text-xs">Drag tasks here to change priority</p>
+                <p className="text-xs hidden md:block">Drag tasks here to change priority</p>
+                <p className="text-xs md:hidden">Tap to view or edit tasks</p>
               </div>
             )}
           </div>
@@ -176,7 +180,7 @@ function DroppableLane({ priority, tasks, onTaskSelect, activeTask }: DroppableL
   );
 }
 
-export function PriorityLanes({ onTaskSelect, searchQuery = "" }: PriorityLanesProps) {
+export function PriorityLanes({ onTaskSelect, searchQuery = "", isMobile = false }: PriorityLanesProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -258,9 +262,8 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "" }: PriorityLanesP
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
+      // Disable drag on mobile to prevent conflicts with scrolling
+      activationConstraint: isMobile ? { distance: 15 } : { distance: 8 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
@@ -309,9 +312,13 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "" }: PriorityLanesP
     return (
       <div className="h-full flex items-center justify-center">
         <div className="animate-pulse">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className={`grid gap-4 md:gap-6 ${
+            isMobile 
+              ? 'grid-cols-1' 
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+          }`}>
             {PRIORITIES.map((priority) => (
-              <div key={priority.key} className="w-80 h-96 bg-muted rounded-xl" />
+              <div key={priority.key} className="w-full h-80 md:h-96 bg-muted rounded-xl" />
             ))}
           </div>
         </div>
@@ -327,29 +334,36 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "" }: PriorityLanesP
       onDragEnd={handleDragEnd}
     >
       <div className="h-full overflow-auto">
-        <div className="p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
+        <div className="p-3 md:p-6">
+          {/* Header - Mobile Responsive */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-6 space-y-3 md:space-y-0">
             <div>
-              <h2 className="text-2xl font-bold text-foreground">Priority Lanes</h2>
-              <p className="text-sm text-muted-foreground mt-1">
+              <h2 className="text-xl md:text-2xl font-bold text-foreground">Priority Lanes</h2>
+              <p className="text-sm text-muted-foreground mt-1 hidden md:block">
                 Drag tasks between lanes to change priority. Tasks are auto-sorted by status and quality.
               </p>
+              <p className="text-xs text-muted-foreground mt-1 md:hidden">
+                Tap tasks to view details. Tasks sorted by priority.
+              </p>
             </div>
-            <div className="flex items-center space-x-3">
-              <Button variant="outline" size="sm" className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 md:space-x-3">
+              <Button variant="outline" size={isMobile ? "default" : "sm"} className="flex items-center space-x-2 h-10 md:h-9">
                 <Filter className="h-4 w-4" />
-                <span>Filter</span>
+                <span className="hidden sm:inline">Filter</span>
               </Button>
-              <Button size="sm" className="flex items-center space-x-2" data-testid="add-task">
+              <Button size={isMobile ? "default" : "sm"} className="flex items-center space-x-2 h-10 md:h-9" data-testid="add-task">
                 <Plus className="h-4 w-4" />
-                <span>New Task</span>
+                <span className="hidden sm:inline">New Task</span>
               </Button>
             </div>
           </div>
 
-          {/* Priority Lanes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Priority Lanes - Mobile Responsive Grid */}
+          <div className={`grid gap-4 md:gap-6 ${
+            isMobile 
+              ? 'grid-cols-1' 
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+          }`}>
             {PRIORITIES.map((priority) => (
               <DroppableLane
                 key={priority.key}
@@ -357,22 +371,26 @@ export function PriorityLanes({ onTaskSelect, searchQuery = "" }: PriorityLanesP
                 tasks={tasksByPriority[priority.key]}
                 onTaskSelect={onTaskSelect}
                 activeTask={activeTask}
+                isMobile={isMobile}
               />
             ))}
           </div>
         </div>
       </div>
 
-      {/* Drag Overlay */}
-      <DragOverlay>
-        {activeTask ? (
-          <TaskCard
-            task={activeTask}
-            onClick={onTaskSelect}
-            isDragging={true}
-          />
-        ) : null}
-      </DragOverlay>
+      {/* Drag Overlay - Disabled on Mobile */}
+      {!isMobile && (
+        <DragOverlay>
+          {activeTask ? (
+            <TaskCard
+              task={activeTask}
+              onClick={onTaskSelect}
+              isDragging={true}
+              isMobile={isMobile}
+            />
+          ) : null}
+        </DragOverlay>
+      )}
     </DndContext>
   );
 }

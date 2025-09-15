@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, KeyboardEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Send, MoreVertical, Bot, User, ChevronUp, ChevronDown, Maximize2, Minimize2, Hash, Globe, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,10 @@ interface PMChatInterfaceProps {
   onToggleExpanded?: (expanded: boolean) => void;
   selectedTask?: Task | null;
   onTaskSelect?: (task: Task) => void;
+  isMobile?: boolean;
 }
 
-export function PMChatInterface({ expanded = false, onToggleExpanded, selectedTask, onTaskSelect }: PMChatInterfaceProps) {
+export function PMChatInterface({ expanded = false, onToggleExpanded, selectedTask, onTaskSelect, isMobile = false }: PMChatInterfaceProps) {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [showSlashCommands, setShowSlashCommands] = useState(false);
@@ -73,7 +74,7 @@ export function PMChatInterface({ expanded = false, onToggleExpanded, selectedTa
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyPress = (e: KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
