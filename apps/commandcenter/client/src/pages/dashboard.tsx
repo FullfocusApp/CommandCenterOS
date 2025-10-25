@@ -1,22 +1,16 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { 
   Bot, 
-  GitBranch, 
   Activity, 
-  Settings, 
   Play, 
   Pause,
   BarChart3,
   FolderOpen,
-  Terminal,
   Monitor,
   Users,
   MessageSquare,
   Sun,
   Moon,
-  ChevronRight,
-  ChevronLeft,
   Layers3,
   Search,
   Menu,
@@ -28,15 +22,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { useTheme } from "next-themes";
-import { TaskSidebar } from "@/components/TaskSidebar";
-import { TaskDetailView } from "@/components/TaskDetailView";
-import { PMChatInterface } from "@/components/PMChatInterface";
-import { TodayView } from "@/components/TodayView";
-import { PriorityLanes } from "@/components/PriorityLanes";
-import { NotificationCenter } from "@/components/NotificationCenter";
-import { ActivityIndicator, AgentActivityPulse, LiveCounter, RecentlyUpdatedBadge } from "@/components/ActivityIndicator";
-import { ConnectionStatus, LiveDataIndicator } from "@/components/ConnectionStatus";
-import type { Task, AgentStatus } from "@shared/schema";
+import { TaskSidebar } from "@/features/dashboard/components/TaskSidebar";
+import { TaskDetailView } from "@/features/dashboard/components/TaskDetailView";
+import { PMChatInterface } from "@/features/chat/PMChatInterface";
+import { TodayView } from "@/features/dashboard/components/TodayView";
+import { PriorityLanes } from "@/features/dashboard/components/PriorityLanes";
+import { NotificationCenter } from "@/features/notifications/NotificationCenter";
+import { ActivityIndicator, AgentActivityPulse } from "@/features/dashboard/components/ActivityIndicator";
+import { ConnectionStatus } from "@/features/dashboard/components/ConnectionStatus";
+import { useAgentStatusesQuery, useTasksQuery } from "@/api/useCommandCenterApi";
+import type { Task } from "@shared/schema";
 
 export default function Dashboard() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -48,15 +43,17 @@ export default function Dashboard() {
   const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
   const { theme, setTheme } = useTheme();
 
-  const { data: agents = [] } = useQuery<AgentStatus[]>({
-    queryKey: ["/api/agents"],
-    refetchInterval: 3000, // Poll every 3 seconds for agent status
+  const { data: agentData } = useAgentStatusesQuery({
+    refetchInterval: 3000,
+    refetchIntervalInBackground: true,
   });
+  const agents = agentData ?? [];
 
-  const { data: tasks = [] } = useQuery<Task[]>({
-    queryKey: ["/api/tasks"],
-    refetchInterval: 5000, // Poll every 5 seconds for task updates
+  const { data: taskData } = useTasksQuery({
+    refetchInterval: 5000,
+    refetchIntervalInBackground: true,
   });
+  const tasks = taskData ?? [];
 
   const activeAgentsCount = agents.filter(agent => agent.status === "active").length;
   const inProgressTasks = tasks.filter(task => task.status === "in_progress").length;
@@ -321,10 +318,10 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <PriorityLanes 
-                      onTaskSelect={handleTaskSelect} 
-                      searchQuery={searchQuery} 
+                    <PriorityLanes
+                      onTaskSelect={handleTaskSelect}
                       isMobile={isMobile}
+                      searchQuery={searchQuery} 
                       priorityFilter={priorityFilter}
                       onPriorityFilter={setPriorityFilter}
                     />
@@ -401,10 +398,13 @@ export default function Dashboard() {
           expanded={chatExpanded} 
           onToggleExpanded={setChatExpanded}
           selectedTask={selectedTask}
-          onTaskSelect={handleTaskSelect}
-          isMobile={isMobile}
         />
       </div>
     </div>
   );
 }
+
+
+
+
+
