@@ -1,0 +1,86 @@
+# CodeRabbit AI Code Review Configuration
+# https://docs.coderabbit.ai/reference/configuration
+
+# Review settings
+reviews:
+  # Review pull requests
+  auto_review:
+    enabled: true
+    drafts: false  # Skip draft PRs
+
+  # Request changes for critical issues
+  request_changes_workflow: true
+
+  # High-level summary
+  high_level_summary: true
+
+  # Poem style summary (disable for professional output)
+  poem: false
+
+  # Review level: 'concise' or 'comprehensive'
+  review_status: "comprehensive"
+
+  # Collapse walkthrough
+  collapse_walkthrough: false
+
+# Language settings
+language: "en-US"
+
+# Branch/PR ignore patterns
+ignore:
+  # Branches to skip
+  branches:
+    - "main"
+    - "master"
+    - "dependabot/**"
+
+  # PR title patterns to skip
+  titles:
+    - "WIP:"
+    - "[skip ci]"
+    - "chore(deps):"
+
+# Path-specific configuration
+path_filters:
+  # Skip auto-generated files
+  excluded:
+    - "**/*.log"
+    - "**/dist/**"
+    - "**/build/**"
+    - "**/node_modules/**"
+    - "**/.turbo/**"
+    - "**/pnpm-lock.yaml"
+    - "**/package-lock.json"
+
+  # Focus areas for review
+  included:
+    - "apps/**/*.{ts,tsx,js,jsx}"
+    - "packages/**/*.{ts,tsx,js,jsx}"
+    - "**/*.md"
+
+# Early access features
+early_access: true
+
+# Tools configuration
+tools:
+  # AST-based parsing for deeper analysis
+  ast_grep:
+    enabled: true
+
+  # GitHub integration
+  github:
+    enabled: true
+
+# Chat settings
+chat:
+  # Auto-reply to questions
+  auto_reply: true
+
+# Knowledge base
+knowledge_base:
+  # Learnings from past reviews
+  learnings: true
+
+  # Optional: Path to custom knowledge base files
+  # paths:
+  #   - ".claude/**/*.md"
