@@ -129,23 +129,18 @@ export default function Dashboard() {
               
               {/* Live Task Counters */}
               <div className="flex items-center space-x-4">
-                <LiveCounter 
-                  count={inProgressTasks} 
-                  label="in progress" 
-                  trend={inProgressTasks > 0 ? "up" : "stable"}
-                  className="text-muted-foreground"
-                />
-                <LiveCounter 
-                  count={tasks.filter(task => task.status === "pending_review").length} 
-                  label="pending review" 
-                  className="text-muted-foreground"
-                />
-                <LiveCounter 
-                  count={tasks.filter(task => task.priority === "urgent").length} 
-                  label="urgent" 
-                  trend={tasks.filter(task => task.priority === "urgent").length > 0 ? "up" : "stable"}
-                  className="text-muted-foreground"
-                />
+                <div className="flex items-center space-x-2">
+                  <Badge variant="secondary" className="font-mono">{inProgressTasks}</Badge>
+                  <span className="text-sm text-muted-foreground">in progress</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge variant="secondary" className="font-mono">{tasks.filter(task => task.status === "pending_review").length}</Badge>
+                  <span className="text-sm text-muted-foreground">pending review</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge variant="destructive" className="font-mono">{tasks.filter(task => task.priority === "urgent").length}</Badge>
+                  <span className="text-sm text-muted-foreground">urgent</span>
+                </div>
               </div>
             </div>
           </div>
@@ -231,12 +226,9 @@ export default function Dashboard() {
                 <Badge variant="secondary" className="bg-primary/10 text-primary">
                   {tasks.length}
                 </Badge>
-                <div className="hidden md:block">
-                  <LiveDataIndicator 
-                    isPolling={true} 
-                    lastFetch={new Date()} 
-                    className="text-xs"
-                  />
+                <div className="hidden md:flex items-center space-x-2">
+                  <ActivityIndicator status="active" size="sm" />
+                  <span className="text-xs text-muted-foreground">Live</span>
                 </div>
               </div>
             </div>
